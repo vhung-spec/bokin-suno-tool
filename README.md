@@ -66,8 +66,8 @@ Tiếng Việt chỉ có vài chữ viết được hai cách mà **mọi giọn
 - y đầu từ → i: yêu → iêu. ph → f: phải → fải.
 - Dấu đặt kiểu cũ hay kiểu mới: hòa → hoà, thủy → thuỷ.
 
-Nên bài tiếng Việt đổi được ít chữ hơn bài tiếng Anh. Biết Suno hát giọng nào thì chọn ở ô **Suno hát giọng** để đổi
-thêm những chữ giọng đó đọc giống nhau:
+Nên bài tiếng Việt đổi được ít chữ hơn bài tiếng Anh. Ô **Suno hát giọng** đổi thêm những chữ giọng Suno hát đọc
+giống nhau; trang đặt sẵn **Giọng Bắc** (Suno của Bokin hát giọng Bắc):
 
 - **Giọng Bắc**: s và x, tr và ch, r với d và gi (sông → xông, trời → chời, rồi → dồi).
 - **Giọng Nam**: v với d và gi, dấu hỏi và dấu ngã (vì → dì, nghĩ → nghỉ).

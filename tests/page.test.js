@@ -114,16 +114,19 @@ test('the page works from disk', async t => {
     await page.waitForSelector('#accentGroup:not([hidden])');
     assert.match(await page.textContent('#langNote'), /tiếng Việt/);
     const count = async () => Number((await page.textContent('#meter')).match(/Đã đổi (\d+)/)[1]);
-    const plain = await count();
-    assert.ok(plain > 0);
-    assert.match(await page.textContent('#meter'), /Suno hát giọng/);
-    await page.selectOption('#accent', 'bac');
+    // the owner's Suno sings with the Northern accent: that is the default
+    assert.equal(await page.inputValue('#accent'), 'bac');
     const north = await count();
-    assert.ok(north > plain, `${plain} -> ${north}`);
-    assert.match(await page.textContent('#out'), /Kông/);
+    assert.match(await page.textContent('#out'), /Kông.*tra.*Xơn/);
+    await page.selectOption('#accent', '');
+    const plain = await count();
+    assert.ok(plain > 0 && north > plain, `${plain} -> ${north}`);
+    assert.match(await page.textContent('#meter'), /Suno hát giọng/);
+    await page.selectOption('#accent', 'nam');
     await page.reload();
     await page.waitForSelector('#out .w');
-    assert.equal(await page.inputValue('#accent'), 'bac');
+    assert.equal(await page.inputValue('#accent'), 'nam');
+    await page.selectOption('#accent', 'bac');
     assert.equal(await page.isChecked('#lv-max'), true);
     await page.selectOption('#lang', 'en');
     assert.equal(await page.isHidden('#accentGroup'), true);

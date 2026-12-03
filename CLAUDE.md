@@ -14,7 +14,8 @@
   (giao diện, nạp các file trên theo thứ tự đó).
 - Tiếng Việt (chủ yêu cầu 03/12/2026): chỉ đổi chữ đọc giống hệt ở **mọi giọng** (d/gi, i/y sau h k l m qu s t, c→k,
   g→gh, ng→ngh, y→i đầu từ, ph→f, chỗ đặt dấu oa/oe/uy). Chữ chỉ một giọng đọc giống (s/x, tr/ch, r/d/gi của giọng
-  Bắc; v/d/gi, hỏi/ngã của giọng Nam) chỉ đổi khi người dùng chọn giọng Suno hát (ô "Suno hát giọng"). Không bao giờ
+  Bắc; v/d/gi, hỏi/ngã của giọng Nam) chỉ đổi theo giọng Suno hát (ô "Suno hát giọng"; trang đặt sẵn giọng Bắc: chủ
+  chốt 03/12/2026 "giọng bắc"; engine.js mặc định không giọng nào). Không bao giờ
   đổi n/ng cuối, l/n hay các chữ chỉ giống ở giọng địa phương khác. Từ không dấu (anh, em, con) theo từ chắc chắn gần
   nhất (`wordLanguages`; dấu câu làm xa thêm `BREAK`). Sửa quy tắc âm tiết thì thử `isSyllable` trên vài nghìn từ
   tiếng Việt thông dụng (wordfreq `vi`): mọi âm tiết thật phải nhận.
