@@ -114,6 +114,7 @@ test('the page works from disk', async t => {
     await page.waitForSelector('#accentGroup:not([hidden])');
     assert.match(await page.textContent('#langNote'), /tiếng Việt/);
     const count = async () => Number((await page.textContent('#meter')).match(/Đã đổi (\d+)/)[1]);
+    await page.click('#lv-strong + label');
     // the owner's Suno sings with the Northern accent: that is the default
     assert.equal(await page.inputValue('#accent'), 'bac');
     const north = await count();
@@ -122,6 +123,14 @@ test('the page works from disk', async t => {
     const plain = await count();
     assert.ok(plain > 0 && north > plain, `${plain} -> ${north}`);
     assert.match(await page.textContent('#meter'), /Suno hát giọng/);
+    // "Rất mạnh" adds extra letters to every syllable it cannot otherwise change
+    await page.selectOption('#accent', 'bac');
+    await page.click('#lv-max + label');
+    assert.match(await page.textContent('#meter'), /Đã đổi 57\/57 từ/);
+    assert.match(await page.textContent('#out'), /trồngg/);
+    await page.locator('#out .w', { hasText: 'trồngg' }).first().click();
+    assert.match(await page.textContent('#popOpts'), /đổi chữ \+ chữ thừa/);
+    await page.keyboard.press('Escape');
     await page.selectOption('#accent', 'nam');
     await page.reload();
     await page.waitForSelector('#out .w');

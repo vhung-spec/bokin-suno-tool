@@ -17,7 +17,9 @@
   Bắc; v/d/gi, hỏi/ngã của giọng Nam) chỉ đổi theo giọng Suno hát (ô "Suno hát giọng"; trang đặt sẵn giọng Bắc: chủ
   chốt 03/12/2026 "giọng bắc"; engine.js mặc định không giọng nào). Không bao giờ
   đổi n/ng cuối, l/n hay các chữ chỉ giống ở giọng địa phương khác. Từ không dấu (anh, em, con) theo từ chắc chắn gần
-  nhất (`wordLanguages`; dấu câu làm xa thêm `BREAK`). Sửa quy tắc âm tiết thì thử `isSyllable` trên vài nghìn từ
+  nhất (`wordLanguages`; dấu câu làm xa thêm `BREAK`). Chữ thừa (chủ yêu cầu 03/12/2026, ví dụ "trồngg"): âm tiết
+  có phụ âm cuối nhân đôi chữ cái cuối (`vn-extra`, mọi mức, chọn sau cùng), cộng với cách viết khác (`vn-extra-2`) chỉ
+  ở Rất mạnh; âm tiết mở kéo dài nguyên âm cuối không dấu (`vn-long`: là → làa) chỉ ở Rất mạnh, xếp sau mọi cách khác. Sửa quy tắc âm tiết thì thử `isSyllable` trên vài nghìn từ
   tiếng Việt thông dụng (wordfreq `vi`): mọi âm tiết thật phải nhận.
 - `tests/engine.test.js` bài thử bộ đổi chữ (Node), `tests/page.test.js` bài thử trang trong Chromium (Playwright).
 - `tools/build-artifact.js` gộp trang thành `dist/loi-dong-am.html` để đăng lên Claude. Bản đang đăng:

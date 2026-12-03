@@ -212,9 +212,11 @@ test('two ways on one word: split where the word is sung, and respelled', () => 
   assert.match(run('tonight', { method: 'both', level: 'max' }).text, /^to nite$/);
 });
 
-// Every spelling a Vietnamese syllable can get with a given accent.
-const viet = (word, accent = '') =>
-  Respell.analyse(word, { lang: 'vi', accent, homophones: true, custom: new Map() })[0].parts[0].alts.map(a => a.text);
+// Every spelling a Vietnamese syllable can get with a given accent; spelled: other than an extra letter.
+const vietAlts = (word, accent = '') =>
+  Respell.analyse(word, { lang: 'vi', accent, homophones: true, custom: new Map() })[0].parts[0].alts;
+const viet = (word, accent) => vietAlts(word, accent).map(a => a.text);
+const spelled = (word, accent) => vietAlts(word, accent).filter(a => !/^vn-(extra|long)/.test(a.kind)).map(a => a.text);
 
 test('Vietnamese words are respelled only in ways every accent reads the same', () => {
   const expected = {
@@ -226,7 +228,7 @@ test('Vietnamese words are respelled only in ways every accent reads the same', 
   }
   // s/x, tr/ch, r/d, v/d and hỏi/ngã only sound alike in one accent
   for (const word of ['dịu', 'vì', 'sông', 'xa', 'trời', 'chồng', 'rồi', 'về', 'nghĩ', 'mẹ', 'nước']) {
-    assert.deepEqual(viet(word), [], `${word} has no spelling every accent reads the same: ${viet(word)}`);
+    assert.deepEqual(spelled(word), [], `${word} has no spelling every accent reads the same: ${spelled(word)}`);
   }
   // never a spelling that is not read the same
   for (const [word, bad] of Object.entries({ gì: 'dỳ', vì: 'vỳ', giếng: 'giiếng', củ: 'cũ' })) {
@@ -264,9 +266,9 @@ test('Vietnamese lyrics are found, English words among them stay English', () =>
 test('Vietnamese keeps tags, punctuation, line breaks and capitals', () => {
   const song = '[Verse]\nGiờ này em ở đâu?\nGIỜ NÀY, CON ĐÃ VỀ!';
   const { text } = run(song, { level: 'strong' });
-  assert.equal(text, '[Verse]\nDờ này em ở đâu?\nDỜ NÀY, KON ĐÃ VỀ!');
-  // a word with no change and an unknown word are kept as they are
-  assert.equal(run('mẹ hiền, xyz', { level: 'strong', homophones: false }).text, 'mẹ hiền, xyz');
+  assert.equal(text, '[Verse]\nDờ này emm ở đâu?\nDỜ NÀY, KON ĐÃ VỀ!');
+  // a word with no change below "Rất mạnh" and an unknown word are kept as they are
+  assert.equal(run('mẹ ơi, xyz', { level: 'strong', homophones: false }).text, 'mẹ ơi, xyz');
 });
 
 test('knows Vietnamese spelling from English words', () => {
@@ -275,5 +277,37 @@ test('knows Vietnamese spelling from English words', () => {
   for (const word of syllables.split(' ')) assert.ok(TiengViet.isSyllable(word), `${word} is Vietnamese`);
   for (const word of 'sing king thing ring love night snow bells oh'.split(' ')) {
     assert.ok(!TiengViet.isSyllable(word), `${word} is not Vietnamese spelling`);
+  }
+});
+
+test('Vietnamese extra letters: the last letter twice', () => {
+  const kind = (word, text, accent) => (vietAlts(word, accent).find(a => a.text === text) || {});
+  // a final consonant twice, at every level (the owner's example: trồngg)
+  for (const [word, text] of Object.entries({ trồng: 'trồngg', con: 'conn', một: 'mộtt', kính: 'kínhh', em: 'emm' })) {
+    assert.equal(kind(word, text).kind, 'vn-extra', `${word} -> ${text}`);
+    assert.ok(!kind(word, text).max);
+  }
+  // on top of another change only at "Rất mạnh"
+  assert.equal(kind('chồng', 'trồngg', 'bac').kind, 'vn-extra-2');
+  assert.ok(kind('chồng', 'trồngg', 'bac').max);
+  // an open syllable draws out its last vowel, without a second tone mark, only at "Rất mạnh"
+  for (const [word, text] of Object.entries({ là: 'làa', thờ: 'thờơ', mới: 'mớii', mẹ: 'mẹe', đạo: 'đạoo' })) {
+    assert.equal(kind(word, text).kind, 'vn-long', `${word} -> ${text}`);
+    assert.ok(kind(word, text).max);
+  }
+  // another spelling comes before an extra letter
+  assert.equal(run('con', { level: 'strong', lang: 'vi' }).text, 'kon');
+  assert.equal(run('TRỒNG', { level: 'strong', lang: 'vi' }).text, 'TRỒNGG');
+  const song = 'Công cha như núi Thái Sơn\nNghĩa mẹ như nước trong nguồn chảy ra\nMột lòng thờ mẹ kính cha\nCho tròn chữ hiếu mới là đạo con';
+  const strong = run(song, { level: 'strong', accent: 'bac' });
+  const max = run(song, { level: 'max', accent: 'bac' });
+  assert.equal(max.stats.changed, max.stats.total);
+  assert.ok(strong.stats.changed < max.stats.changed);
+  assert.match(max.text, /^Kôngg tra/);
+  // never more than one tone mark in a word
+  for (const word of song.toLowerCase().match(/[\p{L}]+/gu)) {
+    for (const text of viet(word, 'bac')) {
+      assert.ok((text.normalize('NFD').match(/[\u0300\u0301\u0303\u0309\u0323]/g) || []).length <= 1, text);
+    }
   }
 });

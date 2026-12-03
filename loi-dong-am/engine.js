@@ -418,9 +418,10 @@ water:wawter;far:farr;half:haff;body:boddy;gone:gawn;banjo:banjoe;alabama:alabam
   const KIND_SCORE = {
     custom: 40, homo: 30, respell: 30, stack: 28, split: 25, rule: 20, small: 10,
     'vn-d': 30, 'vn-iy': 30, 'vn-k': 26, 'vn-gh': 24, 'vn-bac': 24, 'vn-nam': 24, 'vn-tone': 20, 'vn-2': 28, 'vn-f': 15,
+    'vn-extra-2': 22, 'vn-extra': 8, 'vn-long': 4,
   };
   // At the strongest level the biggest change comes first: both ways at once, then one way, then the less sure ones.
-  const MAX_RANK = { custom: 0, stack: 1, 'vn-2': 1, homo: 3, small: 4 };
+  const MAX_RANK = { custom: 0, stack: 1, 'vn-2': 1, 'vn-extra-2': 1, homo: 3, small: 4, 'vn-long': 4 };
 
   function rng(seed) {
     let s = (seed * 2654435761) >>> 0 || 1;

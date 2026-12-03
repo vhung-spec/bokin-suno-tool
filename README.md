@@ -20,6 +20,7 @@ bản lời có sẵn trên mạng, nên bộ lọc lời bài hát của Suno k
 | Dashing through the snow | **Dash ing thru thuh snoe** | Cả hai, Rất mạnh |
 | Công cha như núi Thái Sơn | **Kông** cha như núi Thái Sơn | Tiếng Việt, mọi giọng |
 | Công cha như núi Thái Sơn | **Kông tra** như núi Thái **Xơn** | Tiếng Việt, Suno hát giọng Bắc |
+| Một lòng thờ mẹ kính cha | **Mộtt lòngg thờơ mẹe kínhh tra** | Tiếng Việt, giọng Bắc, Rất mạnh |
 | Bước xuống vườn cà hái nụ tầm xuân | Bước xuống **dườn kà** hái nụ tầm xuân | Tiếng Việt, Suno hát giọng Nam |
 
 > Chỉ dùng cho bài **đã hết bản quyền** (Public Domain) hoặc lời do chính bạn viết. Đổi chữ để qua bộ lọc có thể
@@ -71,6 +72,11 @@ giống nhau; trang đặt sẵn **Giọng Bắc** (Suno của Bokin hát giọn
 
 - **Giọng Bắc**: s và x, tr và ch, r với d và gi (sông → xông, trời → chời, rồi → dồi).
 - **Giọng Nam**: v với d và gi, dấu hỏi và dấu ngã (vì → dì, nghĩ → nghỉ).
+
+**Chữ thừa:** chữ không có cách viết nào khác thì được nhân đôi chữ cái cuối (con → conn, một → mộtt). Ở mức
+**Rất mạnh**, chữ vừa đổi cách viết vừa thêm chữ thừa (chồng → trồngg), còn chữ kết thúc bằng nguyên âm thì kéo dài
+chữ cuối (là → làa, mới → mớii, ít chắc hơn): mọi chữ đều đổi. Nghe lại bản Suno hát, chữ nào hát lạ thì bấm vào để
+chọn cách khác.
 
 Chọn sai giọng thì Suno sẽ hát sai chữ; chưa chắc thì để **Chưa rõ**. Cách **Thêm khoảng trống** chỉ dùng cho tiếng
 Anh (tiếng Việt vốn đã viết mỗi âm tiết một chữ).

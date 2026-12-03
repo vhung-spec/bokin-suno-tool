@@ -337,7 +337,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <input type="radio" name="level" id="lv-strong" value="strong">
       <label for="lv-strong"><b>Mạnh</b><small>đổi mọi từ đổi được</small></label>
       <input type="radio" name="level" id="lv-max" value="max">
-      <label for="lv-max"><b>Rất mạnh</b><small>thêm từ nhỏ, chồng hai cách</small></label>
+      <label for="lv-max"><b>Rất mạnh</b><small>đổi gần như mọi từ</small></label>
     </fieldset>
     <div class="ctl-group">
       <label class="lbl" for="lang">Ngôn ngữ lời</label>
@@ -421,7 +421,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <li>Lời tiếng Việt được tự nhận ra. Tool đổi những chữ đọc giống nhau: d/gi (giờ → dờ), i/y (lý → lí),
           c → k (con → kon), ng → ngh (ngày → nghày), ph → f, chỗ đặt dấu (hòa → hoà). Ô <b>Suno hát giọng</b> đặt sẵn
           <b>giọng Bắc</b>, nên tool đổi thêm s/x (sông → xông), tr/ch (trời → chời), r/d/gi (rồi → dồi). Suno hát
-          giọng khác thì đổi ô đó.</li>
+          giọng khác thì đổi ô đó. Chữ không có cách viết khác thì thêm <b>chữ thừa</b>: nhân đôi chữ cuối (con → conn);
+          mức <b>Rất mạnh</b> làm cả hai (chồng → trồngg) và kéo dài chữ cuối của chữ còn lại (là → làa).</li>
         <li>Chọn mức <b>Vừa</b>. Từ tô đỏ là từ đã đổi, từ gốc hiện nhỏ phía trên.</li>
         <li>Bấm vào từ nào trông lạ để chọn cách viết khác, hoặc trả về từ gốc.</li>
         <li>Bấm <b>Chép lời</b>, rồi dán vào ô Lyrics ở chế độ Custom của Suno.</li>
@@ -542,6 +543,7 @@ Em đã có chồng anh tiếc lắm thay`,
     stack: 'viết theo âm + tách', small: 'từ nhỏ, ít chắc', 'vn-d': 'd/gi đọc như nhau', 'vn-iy': 'i/y đọc như nhau',
     'vn-k': 'c → k', 'vn-gh': 'thêm h, đọc như cũ', 'vn-f': 'ph → f', 'vn-tone': 'đặt dấu chỗ khác',
     'vn-bac': 'giọng Bắc đọc như nhau', 'vn-nam': 'giọng Nam đọc như nhau', 'vn-2': 'đổi hai chỗ',
+    'vn-extra': 'thêm chữ thừa', 'vn-extra-2': 'đổi chữ + chữ thừa', 'vn-long': 'kéo dài chữ cuối, ít chắc',
   };
   // Pieces of the lyrics that are Vietnamese, from the last rebuild.
   let viWords = 0;
@@ -628,8 +630,11 @@ Em đã có chồng anh tiếc lắm thay`,
         'ở ô “Suno hát giọng” để đổi được nhiều chữ hơn.');
     }
     if (level() === 'max') {
-      tips.push('Rất mạnh: đổi cả từ nhỏ và chồng hai cách lên một từ. Nghe lại bản Suno hát, từ nào hát lạ thì bấm vào ' +
-        'để chọn cách khác.');
+      tips.push((viWords
+        ? 'Rất mạnh: chữ tiếng Việt vừa đổi cách viết vừa thêm chữ thừa (chồng → trồngg), chữ không đổi được thì ' +
+          'kéo dài chữ cuối (là → làa).'
+        : 'Rất mạnh: đổi cả từ nhỏ và chồng hai cách lên một từ.') +
+        ' Nghe lại bản Suno hát, từ nào hát lạ thì bấm vào để chọn cách khác.');
     }
     for (const text of tips) {
       const tip = document.createElement('p');

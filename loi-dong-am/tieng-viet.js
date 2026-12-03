@@ -6,6 +6,10 @@
 //  - old and new tone mark place in oa, oe, uy: hòa -> hoà, thủy -> thuỷ.
 //  - ph -> f: phải -> fải (not standard, read the same).
 // Sounds that only one accent merges (s/x, ch/tr, r/d, final n/ng, hỏi/ngã) are never swapped.
+// Extra letter (the owner asked for it, e.g. trồngg): a syllable ending in a consonant gets its last letter twice, read
+// the same since Vietnamese never doubles a letter: con -> conn, trồng -> trồngg. Alone it is the last resort at every
+// level; on top of another change (chồng -> trồngg) only at the strongest level. An open syllable gets its last vowel
+// once more, as when a word is drawn out (là -> làa, mới -> mớii): less sure, only at the strongest level, last.
 // Runs in the browser (defines the global TiengViet) and in Node (module.exports).
 const TiengViet = (() => {
   const TONES = /[̣̀́̃̉]/g;
@@ -117,6 +121,14 @@ const TiengViet = (() => {
     for (const [, text, max] of onsets) {
       const q = parse(text, false);
       if (q) use(VOWEL_CHANGES).forEach(([, f]) => f(q).forEach(t => add(t, 'vn-2', max)));
+    }
+    // An extra letter: the final consonant's last letter twice.
+    if (p.coda) {
+      const last = s.slice(-1);
+      list.slice().forEach(c => add(c.text + last, 'vn-extra-2', true));
+      add(s + last, 'vn-extra');
+    } else {
+      add(s + bare(s.slice(-1)), 'vn-long', true);
     }
     return list;
   }
