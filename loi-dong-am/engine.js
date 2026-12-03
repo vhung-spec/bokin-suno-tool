@@ -40,7 +40,7 @@ mercy:mersy;sinners:sinnerz;star:starr;stars:starz;arms:armz;will:wil;can:kan;fr
 give:giv;this:thiss;feel:feal;bells:belz;jingle:jingel;blind:blynd;lost:lawst;precious:preshus;appear:appeer;
 making:mayking;laugh:laff;laughing:laffing;laughter:laffter;sleigh:slay;boy:boi;oh:o;o:oh;be:bee;we:wee;
 believed:beleeved;relieved:releeved;weary:weery;spirit:spirrit;spirits:spirrits;open:opun;baby's:baybee's;
-so:soh;go:goh;no:noh;to:tu;sleighing:slaying;silent:sylent;roses:rozes`;
+so:soh;go:goh;no:noh;to:tu;sleighing:slaying;silent:sylent;roses:rozes;twas:twuz;o'er:ore`;
 
   // Real words that sound the same. Clearer for the singer, but they change what the line says.
   const HOMO_SRC = `
@@ -71,6 +71,23 @@ rough:ruff;turn:tern;horse:hoarse`;
   };
   const RESPELL = parse(RESPELL_SRC);
   const HOMO = parse(HOMO_SRC);
+
+  // About 3,700 more common words, each spelling read the same by espeak-ng (more-words.js, made by tools/more-words.py).
+  const MORE = parse(typeof MORE_WORDS !== 'undefined' ? MORE_WORDS
+    : typeof require === 'function' ? require('./more-words.js') : '');
+  // Generated spellings found to be sung differently; listed here so the next run of the tool keeps them out too.
+  const NO_MORE = new Set([]);
+
+  // Short, very common words whose other spellings are less sure (the -> thuh may lose the voiced th): only for the
+  // strongest level, where every word should change.
+  const SMALL = parse(`
+the:thuh;a:uh;with:whith;how:howe,hau;now:nau;good:goode;sing:singh;going:goeing;think:thingk;yon:yonn;been:bin;
+people:peeple;want:wawnt;much:mutch;even:eeven;should:shood;both:boath;old:olde;own:oan;help:hellp;told:tolde;
+water:wawter;far:farr;half:haff;body:boddy;gone:gawn;banjo:banjoe;alabama:alabamma;infant:infunt`);
+
+  // Vietnamese syllables (tieng-viet.js).
+  const VIET = typeof TiengViet !== 'undefined' ? TiengViet
+    : typeof require === 'function' ? require('./tieng-viet.js') : null;
 
   const NO_RULES = new Set(('shepherd uphill haphazard loophole upholstery deny rely reply apply supply imply comply ' +
     'july ally multiply occupy over clover rover hover dover wound drought plaid said again certain captain ' +
@@ -236,65 +253,186 @@ rough:ruff;turn:tern;horse:hoarse`;
     return s.length > 1 ? s.join(' ') : null;
   };
 
-  // Candidates for one lower-case word: [{text, kind}] where kind is custom | homo | respell | rule | split.
+  // Both ways at once: a respelling cut where the word's own syllables are (tonight -> tonite -> to nite).
+  // The letters are lined up with an edit-distance alignment; a cut that would change how a piece is read is refused.
+  const DIGRAPH = /^(th|sh|ch|ph|wh|ck|ng|gh)$/;
+  function stacked(word, spelling) {
+    if (!/^[a-z]+$/.test(spelling)) return null;
+    const pieces = syllables(word);
+    if (pieces.length < 2) return null;
+    const n = word.length, m = spelling.length;
+    const d = [];
+    for (let i = 0; i <= n; i++) {
+      d.push([]);
+      for (let j = 0; j <= m; j++) {
+        d[i].push(!i ? j : !j ? i : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1,
+          d[i - 1][j - 1] + (word[i - 1] === spelling[j - 1] ? 0 : 1)));
+      }
+    }
+    // at[i]: where in the spelling the first i letters of the word end
+    const at = new Array(n + 1).fill(-1);
+    let i = n, j = m;
+    at[n] = m;
+    while (i > 0 && j > 0) {
+      if (d[i][j] === d[i - 1][j - 1] + (word[i - 1] === spelling[j - 1] ? 0 : 1)) { i--; j--; }
+      else if (d[i][j] === d[i][j - 1] + 1) j--;
+      else i--;
+      if (at[i] < 0) at[i] = j;
+    }
+    const out = [];
+    let from = 0, cut = 0;
+    for (let k = 0; k < pieces.length - 1; k++) {
+      cut += pieces[k].length;
+      const to = at[cut];
+      if (to <= from || to >= m) return null;
+      out.push(spelling.slice(from, to));
+      from = to;
+    }
+    out.push(spelling.slice(from));
+    for (let k = 0; k < out.length; k++) {
+      if (!/[aeiouy]/.test(out[k])) return null;
+      if (k === 0) continue;
+      // jin|gel would be read with a soft g; a cut inside "th" would split the sound
+      if (/^[cg][eiy]/.test(out[k]) && out[k].slice(0, 2) !== pieces[k].slice(0, 2)) return null;
+      const across = out[k - 1].slice(-1) + out[k][0];
+      if (DIGRAPH.test(across) && across !== pieces[k - 1].slice(-1) + pieces[k][0]) return null;
+    }
+    if (out.every((piece, k) => piece === pieces[k])) return null;
+    return out.join(' ');
+  }
+
+  // Candidates for one lower-case English word: [{text, kind, max}] where kind is custom | homo | respell | rule |
+  // split | stack | small, and max marks a spelling used only at the strongest level.
   // opts.method: 'respell' (spell by sound, the default), 'space' (split syllables with spaces) or 'both'.
   function candidates(word, opts) {
     const key = word.replace(/’/g, "'");
     const list = [];
-    const add = (text, kind) => {
-      if (text && text !== key && !list.some(c => c.text === text)) list.push({ text, kind });
+    const add = (text, kind, max) => {
+      if (text && text !== key && !list.some(c => c.text === text)) list.push({ text, kind, ...(max ? { max: true } : {}) });
     };
     const custom = opts.custom && opts.custom.get(key);
     if (custom && custom.toLowerCase() === key) return list; // the user wants this word kept
     if (custom) add(custom, 'custom');
     const method = opts.method || 'respell';
-    if (method !== 'space') {
-      if (opts.homophones) (HOMO.get(key) || []).forEach(t => add(t, 'homo'));
-      (RESPELL.get(key) || []).forEach(t => add(t, 'respell'));
-      if (!RESPELL.has(key)) add(ruleSpelling(key), 'rule');
+    const sounds = [];
+    if (opts.homophones && method !== 'space') (HOMO.get(key) || []).forEach(t => sounds.push([t, 'homo']));
+    (RESPELL.get(key) || []).forEach(t => sounds.push([t, 'respell']));
+    if (!NO_MORE.has(key)) (MORE.get(key) || []).forEach(t => sounds.push([t, 'respell']));
+    if (!RESPELL.has(key)) sounds.push([ruleSpelling(key), 'rule']);
+    // Spaces alone cannot change a one-syllable word, so at the strongest level it is spelled by sound instead.
+    if (method === 'space') add(splitSpelling(key), 'split');
+    sounds.forEach(([t, kind]) => add(t, kind, method === 'space'));
+    if (opts.homophones && method === 'space') (HOMO.get(key) || []).forEach(t => add(t, 'homo', true));
+    (SMALL.get(key) || []).forEach(t => add(t, 'small', true));
+    if (method === 'both') {
+      add(splitSpelling(key), 'split');
+      sounds.filter(([, kind]) => kind !== 'homo').forEach(([t]) => add(t && stacked(key, t), 'stack'));
     }
-    if (method !== 'respell') add(splitSpelling(key), 'split');
     // summer's -> summur's: change the part before a short ending.
     const m = !list.length && key.match(/^([a-z]+)('s|'ll|'d|'ve|'re)$/);
-    if (m) candidates(m[1], { method, homophones: false }).forEach(c => add(c.text + m[2], c.kind));
+    if (m) candidates(m[1], { method, homophones: false }).forEach(c => add(c.text + m[2], c.kind, c.max));
+    return list;
+  }
+
+  // Candidates for one lower-case Vietnamese syllable; opts.accent: '', 'bac' or 'nam' (see tieng-viet.js).
+  function vietCandidates(word, opts) {
+    const list = [];
+    const custom = opts.custom && opts.custom.get(word);
+    if (custom && custom.toLowerCase() === word) return list;
+    if (custom) list.push({ text: custom, kind: 'custom' });
+    // Vietnamese has no syllables to split: with spaces only, a syllable changes only at the strongest level.
+    for (const c of VIET.candidates(word, opts.accent || '')) {
+      if (c.text !== custom) list.push(opts.method === 'space' ? { ...c, max: true } : c);
+    }
     return list;
   }
 
   function applyCase(orig, repl) {
-    if (orig.length > 1 && orig === orig.toUpperCase() && /[A-Z]/.test(orig)) return repl.toUpperCase();
-    if (/^[A-Z]/.test(orig)) return repl.charAt(0).toUpperCase() + repl.slice(1);
+    if (orig.length > 1 && orig === orig.toUpperCase() && /\p{Lu}/u.test(orig)) return repl.toUpperCase();
+    if (/^\p{Lu}/u.test(orig)) return repl.charAt(0).toUpperCase() + repl.slice(1);
     return repl;
   }
 
-  const WORD = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+  const WORD = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
   const isTagLine = line => /^\s*\[[^\]]*\]\s*$/.test(line);
 
+  // 'vi' when enough of the words carry Vietnamese letters or tone marks, otherwise 'en'.
+  function language(text) {
+    if (!VIET) return 'en';
+    const words = (text.normalize('NFC').match(WORD) || []);
+    const marked = words.filter(w => VIET.isMarked(w)).length;
+    return marked >= 2 && marked >= words.length * 0.15 ? 'vi' : 'en';
+  }
+
+  // In a Vietnamese song, which words are Vietnamese: those with Vietnamese letters, and those that could be a
+  // Vietnamese syllable (anh, em, con) unless the nearest sure word is English ("..., baby oh my love"). Punctuation
+  // between two words puts them further apart (BREAK words), so "mẹ, my love" reads my as English; a tie is Vietnamese.
+  const BREAK = 3;
+  function wordLanguages(words, breaks = []) {
+    const sure = words.map(w => (VIET.isMarked(w) ? 'vi' : VIET.isSyllable(w) ? '' : 'en'));
+    const nearest = (i, step) => {
+      let far = 0;
+      for (let k = i + step; k >= 0 && k < sure.length; k += step) {
+        far += 1 + (breaks[step > 0 ? k : k + 1] ? BREAK : 0);
+        if (sure[k]) return [sure[k], far];
+      }
+      return ['', Infinity];
+    };
+    return sure.map((l, i) => {
+      if (l) return l;
+      const [left, leftFar] = nearest(i, -1);
+      const [right, rightFar] = nearest(i, 1);
+      if (leftFar === rightFar) return left === 'en' && right === 'en' ? 'en' : 'vi';
+      return leftFar < rightFar ? left : right;
+    });
+  }
+
   // Lyrics text -> lines of parts. A word part keeps its candidates and the chosen one (pick: -1 = unchanged).
+  // opts.lang: 'auto' (the default), 'en' or 'vi'.
   function analyse(text, opts) {
-    return text.replace(/\r\n?/g, '\n').split('\n').map(line => {
+    const lang = opts.lang && opts.lang !== 'auto' ? opts.lang : language(text);
+    return text.normalize('NFC').replace(/\r\n?/g, '\n').split('\n').map(line => {
       if (isTagLine(line)) return { tag: true, parts: [{ s: line }] };
+      const found = [...line.matchAll(WORD)];
+      const breaks = found.map((m, k) => k > 0 && /[^\s'’-]/.test(line.slice(found[k - 1].index + found[k - 1][0].length, m.index)));
+      const langs = lang === 'vi' && VIET ? wordLanguages(found.map(m => m[0].toLowerCase()), breaks) : found.map(() => 'en');
       const parts = [];
       let last = 0;
-      for (const m of line.matchAll(WORD)) {
+      found.forEach((m, k) => {
         let between = line.slice(last, m.index);
         // one-horse -> one horse, so the split syllables read the same way
-        if (between === '-' && parts.length && opts.method && opts.method !== 'respell') between = ' ';
+        if (between === '-' && parts.length && opts.method && opts.method !== 'respell' && langs[k] === 'en' &&
+          langs[k - 1] === 'en') between = ' ';
         if (between) parts.push({ s: between });
         const lower = m[0].toLowerCase();
-        parts.push({ w: m[0], alts: candidates(lower, opts), pick: -1 });
+        const alts = langs[k] === 'vi' ? vietCandidates(lower, opts) : candidates(lower, opts);
+        parts.push({ w: m[0], lang: langs[k], alts, pick: -1 });
         last = m.index + m[0].length;
-      }
+      });
       if (last < line.length) parts.push({ s: line.slice(last) });
       return { tag: false, parts };
     });
   }
 
-  const LEVELS = { light: 4, medium: 2, strong: 0 };
-  const KIND_SCORE = { custom: 40, homo: 30, respell: 30, split: 25, rule: 20 };
+  const LEVELS = { light: 4, medium: 2, strong: 0, max: 0 };
+  const KIND_SCORE = {
+    custom: 40, homo: 30, respell: 30, stack: 28, split: 25, rule: 20, small: 10,
+    'vn-d': 30, 'vn-iy': 30, 'vn-k': 26, 'vn-gh': 24, 'vn-bac': 24, 'vn-nam': 24, 'vn-tone': 20, 'vn-2': 28, 'vn-f': 15,
+  };
+  // At the strongest level the biggest change comes first: both ways at once, then one way, then the less sure ones.
+  const MAX_RANK = { custom: 0, stack: 1, 'vn-2': 1, homo: 3, small: 4 };
 
   function rng(seed) {
     let s = (seed * 2654435761) >>> 0 || 1;
     return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  }
+
+  // The candidates a level may use, in the order to try them.
+  function usable(p, level) {
+    const idx = p.alts.map((a, i) => i).filter(i => level === 'max' || !p.alts[i].max);
+    const rank = a => (MAX_RANK[a.kind] ?? 2) + (a.max ? 0.5 : 0);
+    if (level === 'max') idx.sort((a, b) => rank(p.alts[a]) - rank(p.alts[b]) || a - b);
+    return idx;
   }
 
   // Choose which words to change so that no run of untouched words is longer than the level allows.
@@ -303,14 +441,14 @@ rough:ruff;turn:tern;horse:hoarse`;
     const words = lines.flatMap(l => l.parts.filter(p => p.w));
     words.forEach(p => {
       p.pick = -1;
-      if (p.alts.length > 1 && seed > 0) p.order = Math.floor(rand() * Math.min(p.alts.length, 2));
-      else p.order = 0;
+      p.can = usable(p, level);
+      p.order = p.can.length > 1 && seed > 0 ? Math.floor(rand() * Math.min(p.can.length, 2)) : 0;
     });
-    const choose = p => { p.pick = p.order || 0; };
+    const choose = p => { p.pick = p.can[p.order] ?? p.can[0]; };
     const maxRun = LEVELS[level] ?? 2;
     words.forEach(p => { if (p.alts[0] && p.alts[0].kind === 'custom') p.pick = 0; });
     if (maxRun === 0) {
-      words.forEach(p => { if (p.alts.length && p.pick < 0) choose(p); });
+      words.forEach(p => { if (p.can.length && p.pick < 0) choose(p); });
       return;
     }
     let lastChanged = -1;
@@ -320,8 +458,8 @@ rough:ruff;turn:tern;horse:hoarse`;
       let best = -1, bestScore = -Infinity;
       for (let j = lastChanged + 1; j <= i; j++) {
         const p = words[j];
-        if (!p.alts.length) continue;
-        const score = KIND_SCORE[p.alts[0].kind] + Math.min(p.w.length, 8) + (j - lastChanged) * 3 + rand() * 6;
+        if (!p.can.length) continue;
+        const score = KIND_SCORE[p.alts[p.can[0]].kind] + Math.min(p.w.length, 8) + (j - lastChanged) * 3 + rand() * 6;
         if (score > bestScore) { bestScore = score; best = j; }
       }
       if (best >= 0) { choose(words[best]); lastChanged = best; }
@@ -335,30 +473,33 @@ rough:ruff;turn:tern;horse:hoarse`;
   }
 
   function stats(lines) {
-    let total = 0, changed = 0, run = 0, longest = 0, runWords = [], longestWords = [];
+    let total = 0, changed = 0, run = 0, longest = 0, runWords = [], longestWords = [], vi = 0;
     for (const l of lines) {
       if (l.tag) continue;
       for (const p of l.parts) {
         if (!p.w) continue;
         total++;
+        if (p.lang === 'vi') vi++;
         if (p.pick >= 0) { changed++; run = 0; runWords = []; continue; }
         run++;
         runWords.push(p.w);
         if (run > longest) { longest = run; longestWords = runWords.slice(); }
       }
     }
-    return { total, changed, longest, longestWords };
+    return { total, changed, longest, longestWords, vi };
   }
 
   function parseCustom(text) {
     const map = new Map();
     for (const line of (text || '').split('\n')) {
-      const m = line.match(/^\s*([A-Za-z'’]+)\s*(?:=|->|→|:)\s*(\S.*?)\s*$/);
+      const m = line.normalize('NFC').match(/^\s*([\p{L}\p{M}'’]+)\s*(?:=|->|→|:)\s*(\S.*?)\s*$/u);
       if (m) map.set(m[1].toLowerCase().replace(/’/g, "'"), m[2]);
     }
     return map;
   }
 
-  return { analyse, plan, toText, stats, shown, applyCase, parseCustom, ruleSpelling, syllables, LEVELS };
+  return {
+    analyse, plan, toText, stats, shown, applyCase, parseCustom, ruleSpelling, syllables, stacked, language, LEVELS,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = Respell;

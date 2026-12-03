@@ -4,10 +4,20 @@
 `docs/tong-quan-he-thong.md`.
 
 ## Repo
-- `loi-dong-am/` trang **Lời Đồng Âm**: đổi lời tiếng Anh để dán vào Suno, hai cách: viết theo âm và thêm khoảng
-  trống (tách âm tiết). Chạy hoàn toàn trên trình duyệt, mở thẳng từ ổ đĩa, không máy chủ. `engine.js` (danh sách viết
-  theo âm, từ đồng âm, quy tắc chính tả, tách âm tiết, chọn từ cần đổi), `hyphen-en-us.js` (bộ quy tắc tách chữ TeX,
-  giữ nguyên dòng bản quyền), `index.html` (giao diện, nạp hai file trên).
+- `loi-dong-am/` trang **Lời Đồng Âm**: đổi lời tiếng Anh hoặc tiếng Việt để dán vào Suno, hai cách: viết theo âm và
+  thêm khoảng trống (tách âm tiết, chỉ tiếng Anh). Bốn mức: Nhẹ, Vừa, Mạnh, Rất mạnh (`max`: thêm từ nhỏ `SMALL` và
+  chồng hai cách lên một từ `stacked`, chỉ ở mức này). Chạy hoàn toàn trên trình duyệt, mở thẳng từ ổ đĩa, không máy
+  chủ. `engine.js` (danh sách viết theo âm, từ đồng âm, quy tắc chính tả, tách âm tiết, nhận ngôn ngữ từng từ, chọn từ
+  cần đổi), `hyphen-en-us.js` (bộ quy tắc tách chữ TeX, giữ nguyên dòng bản quyền), `more-words.js` (~3.700 từ, tự tạo
+  bằng `tools/more-words.py`: cách viết được espeak-ng kiểm đọc giống hệt; không sửa tay, cách viết sai thì đưa từ vào
+  `NO_MORE` của engine.js hay sửa tool), `tieng-viet.js` (âm tiết tiếng Việt: phân tích, cách viết khác), `index.html`
+  (giao diện, nạp các file trên theo thứ tự đó).
+- Tiếng Việt (chủ yêu cầu 03/12/2026): chỉ đổi chữ đọc giống hệt ở **mọi giọng** (d/gi, i/y sau h k l m qu s t, c→k,
+  g→gh, ng→ngh, y→i đầu từ, ph→f, chỗ đặt dấu oa/oe/uy). Chữ chỉ một giọng đọc giống (s/x, tr/ch, r/d/gi của giọng
+  Bắc; v/d/gi, hỏi/ngã của giọng Nam) chỉ đổi khi người dùng chọn giọng Suno hát (ô "Suno hát giọng"). Không bao giờ
+  đổi n/ng cuối, l/n hay các chữ chỉ giống ở giọng địa phương khác. Từ không dấu (anh, em, con) theo từ chắc chắn gần
+  nhất (`wordLanguages`; dấu câu làm xa thêm `BREAK`). Sửa quy tắc âm tiết thì thử `isSyllable` trên vài nghìn từ
+  tiếng Việt thông dụng (wordfreq `vi`): mọi âm tiết thật phải nhận.
 - `tests/engine.test.js` bài thử bộ đổi chữ (Node), `tests/page.test.js` bài thử trang trong Chromium (Playwright).
 - `tools/build-artifact.js` gộp trang thành `dist/loi-dong-am.html` để đăng lên Claude. Bản đang đăng:
   https://claude.ai/artifact/EQoBSTcU3A4SiS4ygvMUfC (sửa trang thì build lại rồi đăng vào đúng link này).
@@ -18,7 +28,8 @@
 ## Quy tắc
 - Trả lời chủ dự án bằng **tiếng Việt**, đơn giản, từng bước. Mã và chú thích trong mã bằng tiếng Anh.
 - Mỗi cách viết lại phải được hát **y như từ gốc**. Thêm từ hoặc quy tắc thì chạy quy tắc trên vài nghìn từ thông dụng,
-  xem kết quả, đưa từ bị đọc sai vào `NO_RULES` và vào bài thử "never offers a spelling that is sung differently".
+  xem kết quả (espeak-ng `-v en-us --ipa` làm máy đọc, như `tools/more-words.py`), đưa từ bị đọc sai vào `NO_RULES`
+  (hay `NO_MORE`) và vào bài thử "never offers a spelling that is sung differently".
 - Tách âm tiết phải ra đúng ví dụ của chủ (bài thử *"space" splits syllables like the owner's example*): mỗi mảnh
   có nguyên âm, từ một âm tiết không tách.
 - Trang luôn nhắc: chỉ dùng cho bài đã hết bản quyền (Public Domain) hoặc lời do chính chủ viết.

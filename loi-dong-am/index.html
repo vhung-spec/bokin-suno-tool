@@ -132,15 +132,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .seg input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); position: relative; }
 .seg input:checked + label small { color: inherit; opacity: .85; }
 .seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+#level.seg { grid-template-columns: repeat(4, auto); }
+@media (max-width: 560px) {
+  #level.seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #level label:nth-of-type(1) { border-radius: 10px 0 0 0; }
+  #level label:nth-of-type(2) { border-radius: 0 10px 0 0; }
+  #level label:nth-of-type(3) { border-radius: 0 0 0 10px; margin: -1px 0 0; }
+  #level label:nth-of-type(4) { border-radius: 0 0 10px 0; margin-top: -1px; }
+}
 
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .check .eg { font-family: var(--f-lyric); color: var(--muted); font-size: .9rem; }
 .check:has(input:disabled) { opacity: .5; cursor: default; }
-.ctl-group { display: grid; gap: 6px; }
+.ctl-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; max-width: 100%; }
 .ctl-group .lbl {
   font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600;
 }
+.ctl-group select {
+  border: 1px solid var(--rule); background: var(--sheet); border-radius: 10px; padding: 7px 10px; cursor: pointer;
+  max-width: 100%;
+}
+.ctl-group .hint { color: var(--muted); font-size: .8rem; }
 
 .btn {
   border: 1px solid var(--rule);
@@ -299,8 +312,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 <main class="wrap">
   <header class="masthead">
     <h1>Lời Đồng Âm</h1>
-    <p class="lede">Viết lại lời tiếng Anh theo cách đọc, hoặc tách âm tiết bằng khoảng trống. Suno vẫn hát như cũ,
-      nhưng chữ không còn trùng nguyên văn với bản lời có sẵn trên mạng.</p>
+    <p class="lede">Viết lại lời tiếng Anh hoặc tiếng Việt theo cách đọc, hoặc tách âm tiết tiếng Anh bằng khoảng
+      trống. Suno vẫn hát như cũ, nhưng chữ không còn trùng nguyên văn với bản lời có sẵn trên mạng.</p>
     <div class="staff" aria-hidden="true"></div>
     <p class="notice">Chỉ dùng cho bài đã hết bản quyền (Public Domain) hoặc lời do chính bạn viết.</p>
   </header>
@@ -323,7 +336,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <label for="lv-medium"><b>Vừa</b><small>tối đa 2 từ gốc liền nhau</small></label>
       <input type="radio" name="level" id="lv-strong" value="strong">
       <label for="lv-strong"><b>Mạnh</b><small>đổi mọi từ đổi được</small></label>
+      <input type="radio" name="level" id="lv-max" value="max">
+      <label for="lv-max"><b>Rất mạnh</b><small>thêm từ nhỏ, chồng hai cách</small></label>
     </fieldset>
+    <div class="ctl-group">
+      <label class="lbl" for="lang">Ngôn ngữ lời</label>
+      <select id="lang">
+        <option value="auto">Tự nhận</option>
+        <option value="en">Tiếng Anh</option>
+        <option value="vi">Tiếng Việt (có thể lẫn tiếng Anh)</option>
+      </select>
+      <span class="hint" id="langNote"></span>
+    </div>
+    <div class="ctl-group" id="accentGroup" hidden>
+      <label class="lbl" for="accent">Suno hát giọng</label>
+      <select id="accent">
+        <option value="">Chưa rõ (chỉ đổi chữ mọi giọng đọc giống)</option>
+        <option value="bac">Giọng Bắc (s/x, tr/ch, r/d/gi giống nhau)</option>
+        <option value="nam">Giọng Nam (v/d/gi, hỏi/ngã giống nhau)</option>
+      </select>
+    </div>
     <div class="ctl-group">
       <span class="lbl">Tuỳ chọn</span>
       <label class="check"><input type="checkbox" id="homo" checked> Dùng từ đồng âm <span class="eg">night → knight</span></label>
@@ -350,6 +382,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
             <option value="silent">Silent Night (1818)</option>
             <option value="susanna">Oh! Susanna (1848)</option>
             <option value="jingle">Jingle Bells (1857)</option>
+            <option value="cadao">Ca dao: Công cha, Trèo lên cây bưởi</option>
           </select>
         </div>
       </div>
@@ -384,12 +417,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <ol>
         <li>Dán lời gốc vào ô <b>Lời gốc</b>.</li>
         <li>Chọn <b>Cách đổi</b>: <b>Viết theo âm</b> (night → nite), <b>Thêm khoảng trống</b> (open → o pen, chỉ tách
-          được từ có hai âm tiết trở lên) hoặc <b>Cả hai</b>.</li>
+          được từ tiếng Anh có hai âm tiết trở lên) hoặc <b>Cả hai</b>.</li>
+        <li>Lời tiếng Việt được tự nhận ra. Tool đổi những chữ đọc giống nhau: d/gi (giờ → dờ), i/y (lý → lí),
+          c → k (con → kon), ng → ngh (ngày → nghày), ph → f, chỗ đặt dấu (hòa → hoà). Nếu biết Suno hát
+          <b>giọng Bắc</b> hay <b>giọng Nam</b>, chọn ở ô <b>Suno hát giọng</b> để đổi được nhiều chữ hơn.</li>
         <li>Chọn mức <b>Vừa</b>. Từ tô đỏ là từ đã đổi, từ gốc hiện nhỏ phía trên.</li>
         <li>Bấm vào từ nào trông lạ để chọn cách viết khác, hoặc trả về từ gốc.</li>
         <li>Bấm <b>Chép lời</b>, rồi dán vào ô Lyrics ở chế độ Custom của Suno.</li>
-        <li>Nếu Suno vẫn báo bản quyền: chọn <b>Mạnh</b>, đổi sang <b>Cả hai</b> hoặc bấm <b>Tạo bản khác</b>, rồi thử
-          lại.</li>
+        <li>Nếu Suno vẫn báo bản quyền: chọn <b>Mạnh</b>, rồi <b>Rất mạnh</b>, đổi sang <b>Cả hai</b> hoặc bấm
+          <b>Tạo bản khác</b>, rồi thử lại. <b>Rất mạnh</b> đổi cả từ nhỏ (the → thuh, a → uh) và chồng hai cách lên
+          một từ (tonight → to nite), nên vài từ có thể hát hơi khác.</li>
         <li>Nghe bản Suno hát. Từ nào hát sai, bấm vào từ đó, chọn cách viết khác và đánh dấu <b>Ghi nhớ</b>.</li>
       </ol>
       <p>Ô “đoạn trùng dài nhất” cho biết số từ gốc liền nhau còn giữ nguyên. Càng ngắn càng khó bị nhận ra.
@@ -421,6 +458,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 </div>
 
 <script src="hyphen-en-us.js"></script>
+<script src="more-words.js"></script>
+<script src="tieng-viet.js"></script>
 <script src="engine.js"></script>
 <script>
 (() => {
@@ -473,6 +512,17 @@ Jingle bells, jingle bells
 Jingle all the way!
 Oh, what fun it is to ride
 In a one-horse open sleigh!`,
+    cadao: `[Verse 1]
+Công cha như núi Thái Sơn
+Nghĩa mẹ như nước trong nguồn chảy ra
+Một lòng thờ mẹ kính cha
+Cho tròn chữ hiếu mới là đạo con
+
+[Verse 2]
+Trèo lên cây bưởi hái hoa
+Bước xuống vườn cà hái nụ tầm xuân
+Nụ tầm xuân nở ra xanh biếc
+Em đã có chồng anh tiếc lắm thay`,
   };
 
   const store = {
@@ -484,17 +534,29 @@ In a one-horse open sleigh!`,
   const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
   const level = () => document.querySelector('input[name="level"]:checked').value;
   const method = () => document.querySelector('input[name="method"]:checked').value;
+  const lang = $('lang'), accent = $('accent');
 
   const KIND_LABEL = {
     custom: 'của bạn', homo: 'từ đồng âm', respell: 'viết theo âm', rule: 'viết theo âm', split: 'tách âm tiết',
+    stack: 'viết theo âm + tách', small: 'từ nhỏ, ít chắc', 'vn-d': 'd/gi đọc như nhau', 'vn-iy': 'i/y đọc như nhau',
+    'vn-k': 'c → k', 'vn-gh': 'thêm h, đọc như cũ', 'vn-f': 'ph → f', 'vn-tone': 'đặt dấu chỗ khác',
+    'vn-bac': 'giọng Bắc đọc như nhau', 'vn-nam': 'giọng Nam đọc như nhau', 'vn-2': 'đổi hai chỗ',
   };
+  // Pieces of the lyrics that are Vietnamese, from the last rebuild.
+  let viWords = 0;
 
   function rebuild() {
     customMap = Respell.parseCustom(custom.value);
-    homo.disabled = method() === 'space';
-    lines = Respell.analyse(src.value, { method: method(), homophones: homo.checked, custom: customMap });
+    homo.disabled = method() === 'space' && level() !== 'max';
+    lines = Respell.analyse(src.value, {
+      method: method(), homophones: homo.checked, custom: customMap, lang: lang.value, accent: accent.value,
+    });
     Respell.plan(lines, level(), seed);
     words = lines.flatMap(l => l.parts.filter(p => p.w));
+    viWords = words.filter(p => p.lang === 'vi').length;
+    $('accentGroup').hidden = !viWords;
+    $('langNote').textContent = lang.value === 'auto' && src.value.trim()
+      ? 'Đang nhận: ' + (Respell.language(src.value) === 'vi' ? 'tiếng Việt' : 'tiếng Anh') : '';
     closePop();
     render();
   }
@@ -554,10 +616,24 @@ In a one-horse open sleigh!`,
     const q = document.createElement('q');
     q.textContent = st.longestWords.slice(0, 8).join(' ') + (st.longest > 8 ? ' …' : '');
     chip(cls, `Đoạn trùng dài nhất: ${st.longest} từ`, ...(st.longest ? [q] : []));
-    if (method() === 'space' && st.longest > 4) {
+    const tips = [];
+    if (method() === 'space' && level() !== 'max' && st.longest > 4) {
+      tips.push(viWords
+        ? 'Chữ tiếng Việt và từ tiếng Anh một âm tiết không tách được. Chọn “Viết theo âm” hoặc mức “Rất mạnh”.'
+        : 'Từ một âm tiết (night, grace…) không tách được. Chọn “Cả hai” hoặc mức “Rất mạnh” để đổi thêm các từ đó.');
+    }
+    if (viWords && !accent.value && st.longest > 2) {
+      tips.push('Tiếng Việt chỉ có ít chữ mọi giọng đọc như nhau. Nếu Suno hát giọng Bắc hay giọng Nam, chọn giọng đó ' +
+        'ở ô “Suno hát giọng” để đổi được nhiều chữ hơn.');
+    }
+    if (level() === 'max') {
+      tips.push('Rất mạnh: đổi cả từ nhỏ và chồng hai cách lên một từ. Nghe lại bản Suno hát, từ nào hát lạ thì bấm vào ' +
+        'để chọn cách khác.');
+    }
+    for (const text of tips) {
       const tip = document.createElement('p');
       tip.className = 'tip';
-      tip.textContent = 'Từ một âm tiết (night, grace…) không tách được. Chọn “Cả hai” để đổi thêm các từ đó.';
+      tip.textContent = text;
       meter.append(tip);
     }
   }
@@ -583,7 +659,7 @@ In a one-horse open sleigh!`,
       b.append(t, s);
       b.addEventListener('click', () => choose(i, c.k, c.text));
       row.append(b);
-      if (canSpeak) row.append(speakButton(c.text));
+      if (canSpeak) row.append(speakButton(c.text, p.lang));
       popOpts.append(row);
     }
     popInput.value = '';
@@ -608,9 +684,9 @@ In a one-horse open sleigh!`,
 
   // Saves "word = spelling"; "word = word" keeps that word unchanged from now on.
   function remember(word, text) {
-    const key = word.toLowerCase().replace(/’/g, "'");
+    const key = word.normalize('NFC').toLowerCase().replace(/’/g, "'");
     const rows = custom.value.split('\n').filter(l => {
-      const m = l.match(/^\s*([A-Za-z'’]+)\s*(?:=|->|→|:)/);
+      const m = l.normalize('NFC').match(/^\s*([\p{L}\p{M}'’]+)\s*(?:=|->|→|:)/u);
       return l.trim() && !(m && m[1].toLowerCase().replace(/’/g, "'") === key);
     });
     rows.push(`${key} = ${text.toLowerCase()}`);
@@ -664,32 +740,34 @@ In a one-horse open sleigh!`,
 
   // Browser voice, for a rough check only
   let speakingAll = false;
-  function englishVoice() {
+  function voiceFor(code) {
     try {
       const v = speechSynthesis.getVoices();
-      return v.find(x => /^en[-_]US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+      const re = code === 'vi' ? /^vi/i : /^en[-_]US/i;
+      return v.find(x => re.test(x.lang)) || (code === 'vi' ? null : v.find(x => /^en/i.test(x.lang))) || null;
     } catch (e) { return null; }
   }
-  function speak(text, onEnd) {
+  // code: 'en' or 'vi'
+  function speak(text, onEnd, code = 'en') {
     if (!canSpeak) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      const v = englishVoice();
+      u.lang = code === 'vi' ? 'vi-VN' : 'en-US';
+      const v = voiceFor(code);
       if (v) u.voice = v;
       u.rate = .92;
       if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
       speechSynthesis.speak(u);
     } catch (e) { if (onEnd) onEnd(); }
   }
-  function speakButton(text) {
+  function speakButton(text, code) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'icon-btn';
     b.setAttribute('aria-label', 'Đọc ' + text);
     b.innerHTML = $('popSpeak').innerHTML;
-    b.addEventListener('click', ev => { ev.stopPropagation(); speak(text); });
+    b.addEventListener('click', ev => { ev.stopPropagation(); speak(text, null, code); });
     return b;
   }
   if (canSpeak) {
@@ -703,9 +781,12 @@ In a one-horse open sleigh!`,
       if (!text.trim()) return;
       speakingAll = true;
       label.textContent = 'Dừng';
-      speak(text, reset);
+      speak(text, reset, viWords * 2 > words.length ? 'vi' : 'en');
     });
-    $('popSpeak').addEventListener('click', e => { e.stopPropagation(); if (openIndex >= 0) speak(words[openIndex].w); });
+    $('popSpeak').addEventListener('click', e => {
+      e.stopPropagation();
+      if (openIndex >= 0) speak(words[openIndex].w, null, words[openIndex].lang);
+    });
   } else {
     $('popSpeak').hidden = true;
   }
@@ -752,6 +833,8 @@ In a one-horse open sleigh!`,
     rebuild();
   }));
   homo.addEventListener('change', () => { store.set('homo', homo.checked ? '1' : '0'); rebuild(); });
+  lang.addEventListener('change', () => { store.set('lang', lang.value); rebuild(); });
+  accent.addEventListener('change', () => { store.set('accent', accent.value); rebuild(); });
   showOrig.addEventListener('change', () => {
     out.classList.toggle('show-orig', showOrig.checked);
     store.set('orig', showOrig.checked ? '1' : '0');
@@ -787,6 +870,10 @@ In a one-horse open sleigh!`,
   const savedMethod = store.get('method');
   if (savedMethod && document.getElementById('m-' + savedMethod)) document.getElementById('m-' + savedMethod).checked = true;
   if (store.get('homo') === '0') homo.checked = false;
+  for (const [el, key] of [[lang, 'lang'], [accent, 'accent']]) {
+    const v = store.get(key);
+    if (v !== null && [...el.options].some(o => o.value === v)) el.value = v;
+  }
   if (store.get('orig') === '0') { showOrig.checked = false; out.classList.remove('show-orig'); }
   updateSrcNote();
   updateCustomCount();

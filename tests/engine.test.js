@@ -30,8 +30,8 @@ It rained all night the day I left, the weather it was dry
 The sun so hot I froze to death, Susanna, don't you cry`,
 };
 
-const run = (text, { method = 'respell', level = 'medium', homophones = true, seed = 0, custom = '' } = {}) => {
-  const lines = Respell.analyse(text, { method, homophones, custom: Respell.parseCustom(custom) });
+const run = (text, { method = 'respell', level = 'medium', homophones = true, seed = 0, custom = '', lang = 'auto', accent = '' } = {}) => {
+  const lines = Respell.analyse(text, { method, homophones, custom: Respell.parseCustom(custom), lang, accent });
   Respell.plan(lines, level, seed);
   return { lines, text: Respell.toText(lines), stats: Respell.stats(lines) };
 };
@@ -185,4 +185,95 @@ test('"space" only adds spaces, "both" mixes the two', () => {
   assert.match(both, /Dash ing/);
   assert.match(both, /Laffing/);
   assert.match(run('one-horse', { method: 'respell', level: 'light' }).text, /-/);
+});
+
+test('"Rất mạnh" changes nearly every word, the small ones too', () => {
+  for (const [name, song] of Object.entries({ ...SONGS, jingle: JINGLE })) {
+    const strong = run(song, { level: 'strong' }).stats;
+    const max = run(song, { level: 'max' }).stats;
+    assert.ok(max.changed >= strong.changed, `${name}: ${strong.changed} -> ${max.changed}`);
+    assert.ok(max.changed >= max.total * 0.9, `${name}: only ${max.changed}/${max.total}`);
+  }
+  // the small words only change at "Rất mạnh"
+  assert.match(run('the snow', { level: 'strong' }).text, /^the /);
+  assert.match(run('the snow', { level: 'max' }).text, /^thuh /);
+  // "space" at "Rất mạnh" also respells the one-syllable words it cannot split
+  const space = run('Dashing through the snow', { method: 'space', level: 'max' }).text;
+  assert.match(space, /^Dash ing /);
+  assert.notEqual(space, 'Dash ing through the snow');
+});
+
+test('two ways on one word: split where the word is sung, and respelled', () => {
+  assert.equal(Respell.stacked('tonight', 'tonite'), 'to nite');
+  // a piece that would read differently is refused (gel is soft, gle is hard)
+  assert.equal(Respell.stacked('jingle', 'jingel'), null);
+  const alts = Respell.analyse('tonight', { method: 'both', homophones: true, custom: new Map() })[0].parts[0].alts;
+  assert.ok(alts.some(a => a.kind === 'stack' && a.text === 'to nite'));
+  assert.match(run('tonight', { method: 'both', level: 'max' }).text, /^to nite$/);
+});
+
+// Every spelling a Vietnamese syllable can get with a given accent.
+const viet = (word, accent = '') =>
+  Respell.analyse(word, { lang: 'vi', accent, homophones: true, custom: new Map() })[0].parts[0].alts.map(a => a.text);
+
+test('Vietnamese words are respelled only in ways every accent reads the same', () => {
+  const expected = {
+    giờ: 'dờ', dài: 'giài', lý: 'lí', kỳ: 'kì', con: 'kon', ngày: 'nghày', hòa: 'hoà', thủy: 'thuỷ', giếng: 'diếng',
+    yêu: 'iêu', phải: 'fải', gì: 'dì', quý: 'quí',
+  };
+  for (const [word, spelling] of Object.entries(expected)) {
+    assert.ok(viet(word).includes(spelling), `${word} should offer ${spelling}, got ${viet(word)}`);
+  }
+  // s/x, tr/ch, r/d, v/d and hỏi/ngã only sound alike in one accent
+  for (const word of ['dịu', 'vì', 'sông', 'xa', 'trời', 'chồng', 'rồi', 'về', 'nghĩ', 'mẹ', 'nước']) {
+    assert.deepEqual(viet(word), [], `${word} has no spelling every accent reads the same: ${viet(word)}`);
+  }
+  // never a spelling that is not read the same
+  for (const [word, bad] of Object.entries({ gì: 'dỳ', vì: 'vỳ', giếng: 'giiếng', củ: 'cũ' })) {
+    assert.ok(!viet(word).includes(bad), `${word} must not become ${bad}`);
+  }
+});
+
+test('a chosen accent adds the sounds it merges', () => {
+  const bac = { sông: 'xông', xa: 'sa', trời: 'chời', chồng: 'trồng', rồi: 'dồi', dịu: 'rịu' };
+  for (const [word, spelling] of Object.entries(bac)) assert.ok(viet(word, 'bac').includes(spelling), `Bắc: ${word}`);
+  const nam = { vì: 'dì', về: 'dề', dịu: 'vịu', nghĩ: 'nghỉ', củ: 'cũ' };
+  for (const [word, spelling] of Object.entries(nam)) assert.ok(viet(word, 'nam').includes(spelling), `Nam: ${word}`);
+  assert.ok(!viet('sông', 'nam').includes('xông'));
+  assert.ok(!viet('vì', 'bac').includes('dì'));
+  const song = 'Công cha như núi Thái Sơn\nNghĩa mẹ như nước trong nguồn chảy ra\nMột lòng thờ mẹ kính cha\nCho tròn chữ hiếu mới là đạo con';
+  const plain = run(song, { level: 'strong' }).stats.changed;
+  const north = run(song, { level: 'strong', accent: 'bac' }).stats.changed;
+  assert.ok(north > plain, `${plain} -> ${north}`);
+});
+
+test('Vietnamese lyrics are found, English words among them stay English', () => {
+  assert.equal(Respell.language('Công cha như núi Thái Sơn'), 'vi');
+  assert.equal(Respell.language('Silent night, holy night'), 'en');
+  const lines = Respell.analyse('Giờ này em ở đâu, baby oh my love', { homophones: true, custom: new Map() });
+  const langs = Object.fromEntries(lines[0].parts.filter(p => p.w).map(p => [p.w, p.lang]));
+  assert.deepEqual(langs, { Giờ: 'vi', này: 'vi', em: 'vi', ở: 'vi', đâu: 'vi', baby: 'en', oh: 'en', my: 'en', love: 'en' });
+  // "con" stays a Vietnamese word even with no tone mark; "love" is respelled as English
+  const mixed = run('Con yêu mẹ, my love', { level: 'strong' }).text;
+  assert.match(mixed, /^Kon iêu mẹ, \S+ luv$/);
+  assert.doesNotMatch(mixed, /\bmi\b/);
+  // sing, king: -ng after i is not Vietnamese spelling
+  assert.equal(Respell.analyse('Anh nhớ em lắm, sing for me', { custom: new Map() })[0].parts.find(p => p.w === 'sing').lang, 'en');
+});
+
+test('Vietnamese keeps tags, punctuation, line breaks and capitals', () => {
+  const song = '[Verse]\nGiờ này em ở đâu?\nGIỜ NÀY, CON ĐÃ VỀ!';
+  const { text } = run(song, { level: 'strong' });
+  assert.equal(text, '[Verse]\nDờ này em ở đâu?\nDỜ NÀY, KON ĐÃ VỀ!');
+  // a word with no change and an unknown word are kept as they are
+  assert.equal(run('mẹ hiền, xyz', { level: 'strong', homophones: false }).text, 'mẹ hiền, xyz');
+});
+
+test('knows Vietnamese spelling from English words', () => {
+  const TiengViet = require(path.join(__dirname, '..', 'loi-dong-am', 'tieng-viet.js'));
+  const syllables = 'quanh quỳnh giếng tiếng nghiêng kênh xanh ếch khuếch huỳnh oanh thích anh em con ngày gì yêu ươm khuya';
+  for (const word of syllables.split(' ')) assert.ok(TiengViet.isSyllable(word), `${word} is Vietnamese`);
+  for (const word of 'sing king thing ring love night snow bells oh'.split(' ')) {
+    assert.ok(!TiengViet.isSyllable(word), `${word} is not Vietnamese spelling`);
+  }
 });

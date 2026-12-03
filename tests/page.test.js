@@ -98,6 +98,38 @@ test('the page works from disk', async t => {
     assert.equal(await page.isChecked('#m-space'), true);
   });
 
+  await t.test('"Rất mạnh" changes the small words too', async () => {
+    await page.click('#m-respell + label');
+    await page.click('#lv-strong + label');
+    const strong = Number((await page.textContent('#meter')).match(/Đã đổi (\d+)/)[1]);
+    await page.click('#lv-max + label');
+    const max = Number((await page.textContent('#meter')).match(/Đã đổi (\d+)/)[1]);
+    assert.ok(max > strong, `${strong} -> ${max}`);
+    assert.match(await page.textContent('#meter'), /Rất mạnh/);
+  });
+
+  await t.test('Vietnamese lyrics are found and the accent adds changes', async () => {
+    assert.equal(await page.isHidden('#accentGroup'), true);
+    await page.selectOption('#sample', 'cadao');
+    await page.waitForSelector('#accentGroup:not([hidden])');
+    assert.match(await page.textContent('#langNote'), /tiếng Việt/);
+    const count = async () => Number((await page.textContent('#meter')).match(/Đã đổi (\d+)/)[1]);
+    const plain = await count();
+    assert.ok(plain > 0);
+    assert.match(await page.textContent('#meter'), /Suno hát giọng/);
+    await page.selectOption('#accent', 'bac');
+    const north = await count();
+    assert.ok(north > plain, `${plain} -> ${north}`);
+    assert.match(await page.textContent('#out'), /Kông/);
+    await page.reload();
+    await page.waitForSelector('#out .w');
+    assert.equal(await page.inputValue('#accent'), 'bac');
+    assert.equal(await page.isChecked('#lv-max'), true);
+    await page.selectOption('#lang', 'en');
+    assert.equal(await page.isHidden('#accentGroup'), true);
+    await page.selectOption('#lang', 'auto');
+  });
+
   await t.test('fits a phone screen', async () => {
     await page.setViewportSize({ width: 380, height: 800 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 380));
