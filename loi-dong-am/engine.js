@@ -86,6 +86,23 @@ people:peeple;want:wawnt;much:mutch;even:eeven;should:shood;both:boath;old:olde;
 water:wawter;far:farr;half:haff;body:boddy;gone:gawn;banjo:banjoe;alabama:alabamma;infant:infunt`);
 
   // Vietnamese syllables (tieng-viet.js).
+  // Extra letter (the owner asked for it after the Vietnamese one, trồngg): the last consonant twice, night -> nightt,
+  // luv -> luvv. A one-syllable word or spelling takes one unless espeak-ng read it differently (EXTRA.no); a longer one
+  // only when listed (EXTRA.yes: read the same, last syllable stressed). Lists from tools/extra-words.py, same rule.
+  const EXTRA = typeof EXTRA_WORDS !== 'undefined' ? EXTRA_WORDS
+    : typeof require === 'function' ? require('./extra-words.js') : { no: '', yes: '' };
+  const NO_EXTRA = new Set(EXTRA.no.split(/\s+/).filter(Boolean));
+  const YES_EXTRA = new Set(EXTRA.yes.split(/\s+/).filter(Boolean));
+  function extraLetter(s) {
+    if (!s || !/^[a-z]+$/.test(s)) return null;
+    const last = s.slice(-1), before = s.slice(-2, -1), groups = (s.match(/[aeiouy]+/g) || []).length;
+    if (!'bdfgklmnprtvz'.includes(last) || before === last || (last === 'g' && before === 'n') ||
+      (last === 'k' && before === 'c') || !groups) return null;
+    // one doubled letter is enough (annd, not anndd), and z doubles only after a vowel (izz, not belzz)
+    if (/([b-df-hj-np-tv-z])\1/.test(s) || (last === 'z' && !/[aeiouy]/.test(before))) return null;
+    return (groups === 1 ? !NO_EXTRA.has(s) : YES_EXTRA.has(s)) ? s + last : null;
+  }
+
   const VIET = typeof TiengViet !== 'undefined' ? TiengViet
     : typeof require === 'function' ? require('./tieng-viet.js') : null;
 
@@ -330,7 +347,12 @@ water:wawter;far:farr;half:haff;body:boddy;gone:gawn;banjo:banjoe;alabama:alabam
     }
     // summer's -> summur's: change the part before a short ending.
     const m = !list.length && key.match(/^([a-z]+)('s|'ll|'d|'ve|'re)$/);
-    if (m) candidates(m[1], { method, homophones: false }).forEach(c => add(c.text + m[2], c.kind, c.max));
+    if (m) candidates(m[1], { method, homophones: false, noExtra: true }).forEach(c => add(c.text + m[2], c.kind, c.max));
+    // An extra letter: alone the last resort; on top of another spelling (luv -> luvv) only at the strongest level.
+    if (!opts.noExtra) {
+      list.filter(c => !/^(split|stack|custom)$/.test(c.kind)).forEach(c => add(extraLetter(c.text), 'extra-2', true));
+      add(extraLetter(key), 'extra', method === 'space');
+    }
     return list;
   }
 
@@ -416,12 +438,12 @@ water:wawter;far:farr;half:haff;body:boddy;gone:gawn;banjo:banjoe;alabama:alabam
 
   const LEVELS = { light: 4, medium: 2, strong: 0, max: 0 };
   const KIND_SCORE = {
-    custom: 40, homo: 30, respell: 30, stack: 28, split: 25, rule: 20, small: 10,
+    custom: 40, homo: 30, respell: 30, stack: 28, split: 25, 'extra-2': 24, rule: 20, small: 10, extra: 6,
     'vn-d': 30, 'vn-iy': 30, 'vn-k': 26, 'vn-gh': 24, 'vn-bac': 24, 'vn-nam': 24, 'vn-tone': 20, 'vn-2': 28, 'vn-f': 15,
     'vn-extra-2': 22, 'vn-extra': 8, 'vn-long': 4,
   };
   // At the strongest level the biggest change comes first: both ways at once, then one way, then the less sure ones.
-  const MAX_RANK = { custom: 0, stack: 1, 'vn-2': 1, 'vn-extra-2': 1, homo: 3, small: 4, 'vn-long': 4 };
+  const MAX_RANK = { custom: 0, stack: 1, 'extra-2': 1, 'vn-2': 1, 'vn-extra-2': 1, homo: 3, small: 4, 'vn-long': 4 };
 
   function rng(seed) {
     let s = (seed * 2654435761) >>> 0 || 1;

@@ -60,6 +60,9 @@ test('never offers a spelling that is sung differently', () => {
     cancer: 'kancur', passenger: 'passengur', colonel: 'kolonel', entry: 'entree', comes: 'koamz', ones: 'oanz',
     coming: 'koming', writing: 'riting', stephen: 'stefen', deny: 'denee', apply: 'applee', body: 'bodee',
     city: 'citee', again: 'agayn', said: 'sayd', give: 'gyve', have: 'hayv', none: 'noan', shall: 'shawl',
+    // extra letters espeak-ng reads differently
+    sing: 'singg', thing: 'thingg', bells: 'bellss', good: 'goodd', her: 'herr', after: 'afterr', loved: 'lovedd',
+    tonight: 'tonightt', been: 'beenn', and: 'anndd', fields: 'feeldzz',
   };
   for (const [word, bad] of Object.entries(wrong)) {
     assert.ok(!spellings(word).includes(bad), `${word} must not become ${bad}`);
@@ -268,7 +271,7 @@ test('Vietnamese keeps tags, punctuation, line breaks and capitals', () => {
   const { text } = run(song, { level: 'strong' });
   assert.equal(text, '[Verse]\nDờ này emm ở đâu?\nDỜ NÀY, KON ĐÃ VỀ!');
   // a word with no change below "Rất mạnh" and an unknown word are kept as they are
-  assert.equal(run('mẹ ơi, xyz', { level: 'strong', homophones: false }).text, 'mẹ ơi, xyz');
+  assert.equal(run('mẹ ơi, hmm', { level: 'strong', homophones: false }).text, 'mẹ ơi, hmm');
 });
 
 test('knows Vietnamese spelling from English words', () => {
@@ -310,4 +313,28 @@ test('Vietnamese extra letters: the last letter twice', () => {
       assert.ok((text.normalize('NFD').match(/[\u0300\u0301\u0303\u0309\u0323]/g) || []).length <= 1, text);
     }
   }
+});
+
+test('English extra letters: the last consonant twice where it reads the same', () => {
+  const alt = (word, text, method) => Respell.analyse(word, { method, homophones: true, custom: new Map() })[0].parts[0]
+    .alts.find(a => a.text === text) || {};
+  for (const [word, text] of Object.entries({ night: 'nightt', heart: 'heartt', dream: 'dreamm', what: 'whatt' })) {
+    assert.equal(alt(word, text).kind, 'extra', `${word} -> ${text}`);
+    assert.ok(!alt(word, text).max);
+  }
+  // on top of another spelling only at "Rất mạnh"
+  for (const [word, text] of Object.entries({ love: 'luvv', heart: 'hartt', what: 'wutt' })) {
+    assert.equal(alt(word, text).kind, 'extra-2', `${word} -> ${text}`);
+    assert.ok(alt(word, text).max);
+  }
+  // a longer word only when its last syllable is stressed and espeak-ng read it the same
+  assert.equal(alt('about', 'aboutt').kind, 'extra');
+  assert.equal(alt('river', 'riverr').kind, undefined);
+  // never on the split syllables
+  assert.ok(!Respell.analyse('open', { method: 'space', custom: new Map() })[0].parts[0].alts.some(a => /penn/.test(a.text)));
+  // another spelling comes first below "Rất mạnh"; a word with no other one gets the extra letter at "Mạnh"
+  assert.equal(run('night', { level: 'strong', homophones: false }).text, 'nite');
+  const max = run(JINGLE, { method: 'both', level: 'max' });
+  assert.ok(max.stats.changed >= max.stats.total - 2, `${max.stats.changed}/${max.stats.total}`);
+  assert.match(run('What fun', { level: 'max', homophones: false }).text, /^Wutt funn$/);
 });

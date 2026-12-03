@@ -461,6 +461,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 <script src="hyphen-en-us.js"></script>
 <script src="more-words.js"></script>
+<script src="extra-words.js"></script>
 <script src="tieng-viet.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -544,6 +545,7 @@ Em đã có chồng anh tiếc lắm thay`,
     'vn-k': 'c → k', 'vn-gh': 'thêm h, đọc như cũ', 'vn-f': 'ph → f', 'vn-tone': 'đặt dấu chỗ khác',
     'vn-bac': 'giọng Bắc đọc như nhau', 'vn-nam': 'giọng Nam đọc như nhau', 'vn-2': 'đổi hai chỗ',
     'vn-extra': 'thêm chữ thừa', 'vn-extra-2': 'đổi chữ + chữ thừa', 'vn-long': 'kéo dài chữ cuối, ít chắc',
+    extra: 'thêm chữ thừa', 'extra-2': 'viết theo âm + chữ thừa',
   };
   // Pieces of the lyrics that are Vietnamese, from the last rebuild.
   let viWords = 0;
@@ -633,7 +635,7 @@ Em đã có chồng anh tiếc lắm thay`,
       tips.push((viWords
         ? 'Rất mạnh: chữ tiếng Việt vừa đổi cách viết vừa thêm chữ thừa (chồng → trồngg), chữ không đổi được thì ' +
           'kéo dài chữ cuối (là → làa).'
-        : 'Rất mạnh: đổi cả từ nhỏ và chồng hai cách lên một từ.') +
+        : 'Rất mạnh: đổi cả từ nhỏ, chồng hai cách lên một từ và thêm chữ thừa (luv → luvv).') +
         ' Nghe lại bản Suno hát, từ nào hát lạ thì bấm vào để chọn cách khác.');
     }
     for (const text of tips) {

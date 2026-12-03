@@ -41,8 +41,8 @@ bản lời có sẵn trên mạng, nên bộ lọc lời bài hát của Suno k
    - **Nhẹ**: còn tối đa 4 từ gốc liền nhau.
    - **Vừa** (nên dùng trước): còn tối đa 2 từ gốc liền nhau.
    - **Mạnh**: đổi mọi từ đổi được.
-   - **Rất mạnh**: đổi thêm cả từ nhỏ (the → thuh, a → uh) và chồng hai cách lên một từ (tonight → to nite). Gần như
-     mọi từ đều đổi; nghe lại bản Suno hát kỹ hơn.
+   - **Rất mạnh**: đổi thêm cả từ nhỏ (the → thuh, a → uh), chồng hai cách lên một từ (tonight → to nite) và thêm
+     chữ thừa vào từ đã viết theo âm (love → luvv). Gần như mọi từ đều đổi; nghe lại bản Suno hát kỹ hơn.
 4. Từ màu đỏ là từ đã đổi, từ gốc hiện nhỏ phía trên. Bấm vào một từ để chọn cách viết khác, trả về từ gốc
    hoặc tự gõ.
 5. Bấm **Chép lời**, rồi dán vào ô Lyrics ở chế độ Custom của Suno.
@@ -98,6 +98,10 @@ Mỗi từ được xét theo thứ tự:
    máy đọc espeak-ng kiểm là đọc giống hệt từ gốc.
 5. **Quy tắc chính tả** giữ nguyên âm đọc: `ph` → `f`, `-ight` → `-ite`, `-tion` → `-shun`, `c` → `k`,
    `-y` → `-ee`… Các quy tắc đã được thử trên 4.000 từ tiếng Anh thông dụng nhất; từ nào bị đọc sai được loại ra.
+6. **Chữ thừa**: nhân đôi phụ âm cuối (night → nightt, what → whatt), chỉ dùng khi từ không có cách nào khác; ở mức
+   **Rất mạnh** thêm vào cả từ đã viết theo âm (love → luv → luvv). Đã thử trên 8.000 từ thông dụng bằng espeak-ng:
+   từ nào đọc khác đi (her → herr, good → goodd, sing → singg) thì không thêm; từ nhiều âm tiết chỉ thêm khi âm tiết
+   cuối là âm nhấn (about → aboutt, không bao giờ after → afterr).
 
 Cách **Thêm khoảng trống** tách âm tiết bằng bộ quy tắc tách chữ tiếng Anh của TeX (hyph-en-us, giữ nguyên bản
 quyền trong `loi-dong-am/hyphen-en-us.js`), rồi tách thêm các âm tiết mở mà bộ quy tắc để dính (o pen, to night).
@@ -122,12 +126,14 @@ Cài đặt và cách dùng: [TAI-NHAC-SUNO.md](TAI-NHAC-SUNO.md).
 loi-dong-am/engine.js       bộ đổi chữ (chạy trên trình duyệt và Node)
 loi-dong-am/hyphen-en-us.js bộ quy tắc tách âm tiết tiếng Anh (TeX hyph-en-us)
 loi-dong-am/more-words.js   cách viết theo âm của ~3.700 từ (tự tạo, đừng sửa tay)
+loi-dong-am/extra-words.js  từ được / không được thêm chữ thừa (tự tạo, đừng sửa tay)
 loi-dong-am/tieng-viet.js   cách viết khác của âm tiết tiếng Việt
 loi-dong-am/index.html      giao diện
 tests/engine.test.js        bài thử bộ đổi chữ
 tests/page.test.js          bài thử trang trong Chromium (Playwright)
 tools/build-artifact.js     gộp trang thành một file để đăng lên Claude: dist/loi-dong-am.html
 tools/more-words.py         tạo lại more-words.js (cần espeak-ng và gói Python wordfreq)
+tools/extra-words.py        tạo lại extra-words.js (cần espeak-ng, wordfreq và Node)
 ```
 
 ```
