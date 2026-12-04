@@ -42,9 +42,9 @@ const spellings = word => Respell.analyse(word, { homophones: true, custom: new 
 test('respells common words so they still sound the same', () => {
   const expected = {
     night: 'nite', grace: 'grayce', love: 'luv', heart: 'hart', enough: 'enuff', through: 'thru', world: 'wurld',
-    phone: 'foan', nation: 'nayshun', action: 'akshun', sound: 'sownd', knife: 'nyfe', field: 'feeld',
+    phone: 'foan', nation: 'nayshun', action: 'akshun', find: 'fined', knife: 'nyfe', field: 'feeld',
     home: 'hoam', time: 'tyme', rule: 'rool', happy: 'happie', lonely: 'lonelee', dreams: 'dreemz', sun: 'sunn',
-    calling: 'kawling', summer: 'summur', "summer's": "summur's",
+    calling: 'kawling', summer: 'summur', "summer's": "summur's", jingle: 'jinggle', would: 'wood', cool: 'kool',
   };
   for (const [word, spelling] of Object.entries(expected)) {
     assert.ok(spellings(word).includes(spelling), `${word} should offer ${spelling}, got ${spellings(word)}`);
@@ -63,6 +63,10 @@ test('never offers a spelling that is sung differently', () => {
     // extra letters espeak-ng reads differently
     sing: 'singg', thing: 'thingg', bells: 'bellss', good: 'goodd', her: 'herr', after: 'afterr', loved: 'lovedd',
     tonight: 'tonightt', been: 'beenn', and: 'anndd', fields: 'feeldzz',
+    // found by the review of 2026-12-04 (espeak-ng reads them otherwise)
+    sound: 'sownd', out: 'owt', about: 'abowt', our: 'owr', find: 'fynd', kind: 'kynd', child: 'chyld', wild: 'wyld',
+    would: 'wud', again: 'agen', jingle: 'jingel', cook: 'kook', cookie: 'kookie', whole: 'whoal', phase: 'fase',
+    pal: 'pall', gal: 'gall', than: 'thann', tomb: 'tombb', womb: 'wombb', limb: 'limbb', numb: 'numbb', comb: 'combb',
   };
   for (const [word, bad] of Object.entries(wrong)) {
     assert.ok(!spellings(word).includes(bad), `${word} must not become ${bad}`);
@@ -114,8 +118,14 @@ test('the personal list wins, and "word = word" keeps a word', () => {
   const { text } = run('Lord, your grace', { level: 'light', custom });
   assert.match(text, /^Lawrd,/);
   assert.match(run('grace grace grace grace grace', { level: 'strong', custom }).text, /^grace grace grace grace grace$/);
-  assert.equal(Respell.parseCustom('Night -> Nite\nbad line\nheart: hart').get('night'), 'Nite');
+  assert.equal(Respell.parseCustom('Night -> Nite\nbad line\nheart: hart').get('night'), 'nite');
   assert.equal(Respell.parseCustom('heart: hart').get('heart'), 'hart');
+  assert.equal(Respell.parseCustom('night => nite').get('night'), 'nite');
+  assert.equal(run('silent night', { level: 'light', custom: 'Night -> Nite' }).text, 'silent nite');
+  // the word's own forms follow it
+  assert.equal(run("night night's", { level: 'strong', custom: 'night = night' }).text, "night night's");
+  assert.equal(run("summer's", { level: 'strong', custom: 'summer = summa' }).text, "summa's");
+  assert.equal(run("don't", { level: 'strong', custom: 'don\'t = don’t' }).text, "don't");
 });
 
 test('copes with empty text and odd characters', () => {
@@ -165,13 +175,21 @@ In a one horse o pen sleigh!`);
 test('syllables are split where they are sung', () => {
   const expected = {
     open: 'o pen', tonight: 'to night', silent: 'si lent', holy: 'ho ly', amazing: 'a maz ing', jingle: 'jin gle',
-    heavenly: 'heav en ly', precious: 'pre cious', mother: 'moth er', children: 'chil dren', table: 'ta ble',
+    heavenly: 'heav en ly', mother: 'moth er', children: 'chil dren', table: 'ta ble',
     places: 'pla ces', wanted: 'want ed', beyond: 'be yond', christmas: 'christ mas', shepherds: 'shep herds',
   };
   for (const [word, split] of Object.entries(expected)) assert.equal(Respell.syllables(word).join(' '), split, word);
   for (const word of 'snow sing through sleigh fire hour makes loved eyes queen strength rhythm the'.split(' ')) {
     assert.deepEqual(Respell.syllables(word), [word], `${word} is one syllable`);
   }
+  // the review of 2026-12-04: a w or y stays with its vowel, a silent ending with the piece before it, -le with its
+  // consonant; where espeak-ng hears a short stressed vowel the cut comes after the consonant, or there is none
+  const more = {
+    crayon: 'cray on', jewel: 'jew el', loyal: 'loy al', knowing: 'know ing', drive: 'drive', tongue: 'tongue',
+    league: 'league', able: 'a ble', ever: 'ev er', never: 'nev er', women: 'wom en', river: 'riv er',
+    very: 'very', many: 'many', every: 'every', body: 'body', city: 'city', study: 'study', precious: 'precious',
+  };
+  for (const [word, split] of Object.entries(more)) assert.equal(Respell.syllables(word).join(' '), split, word);
   const words = Object.values(SONGS).join(' ').concat(' ', JINGLE).toLowerCase().match(/[a-z]+/g);
   for (const word of new Set(words.filter(w => /[aeiouy]/.test(w)))) {
     const pieces = Respell.syllables(word);
@@ -337,4 +355,81 @@ test('English extra letters: the last consonant twice where it reads the same', 
   const max = run(JINGLE, { method: 'both', level: 'max' });
   assert.ok(max.stats.changed >= max.stats.total - 2, `${max.stats.changed}/${max.stats.total}`);
   assert.match(run('What fun', { level: 'max', homophones: false }).text, /^Wutt funn$/);
+});
+
+// Found by the review of 2026-12-04.
+const words = (text, o = {}) => run(text, o).lines.flatMap(l => l.parts.filter(p => p.w));
+
+test('tags inside a line are kept, and only letters make words', () => {
+  assert.match(run('[Verse 1] Amazing grace', { level: 'strong' }).text, /^\[Verse 1\] (?!Amazing grace$)/);
+  assert.equal(run('[Intro] [Soft guitar]', { level: 'max' }).text, '[Intro] [Soft guitar]');
+  assert.match(run('Amazing grace [Instrumental break]', { method: 'space', level: 'max' }).text, /\[Instrumental break\]$/);
+  assert.equal(run('[Verse] Amazing grace', { level: 'strong' }).stats.total, 2);
+  // the mark after an emoji is not a word
+  assert.deepEqual(words('❤️ love ✌🏽').map(p => p.w), ['love']);
+});
+
+test('English among Vietnamese, Vietnamese among English', () => {
+  const lang = (text, word) => words(text, { level: 'strong' }).filter(p => p.w.toLowerCase() === word).map(p => p.lang);
+  assert.deepEqual(lang('Mẹ ơi, my my my', 'my'), ['en', 'en', 'en']);
+  assert.deepEqual(lang('Ngày qua ngày, day by day', 'day'), ['en', 'en']);
+  assert.deepEqual(lang('Anh yêu em nhiều lắm, I do', 'i'), ['en']);
+  assert.deepEqual(lang('Đi đâu đó, go go go', 'go'), ['en', 'en', 'en']);
+  assert.deepEqual(lang('Hãy nói với em\nNo no no', 'no'), ['en', 'en', 'en']);
+  // a Vietnamese phrase of unmarked words stays Vietnamese
+  assert.deepEqual(lang('Do em không về', 'do'), ['vi']);
+  // a Vietnamese line in an English song is read word by word
+  const song = 'I walk along the river side, the city lights are bright tonight\n' +
+    'I hold your hand and close my eyes, I never want to say goodbye\n' +
+    'Đêm nay ta song ca, long lanh đôi mắt em\nI love you so, I need you so, forever more';
+  assert.deepEqual(lang(song, 'song'), ['vi']);
+  assert.deepEqual(lang(song, 'river'), ['en']);
+  assert.deepEqual(lang('Giờ', 'giờ'), ['vi']);
+  // an English line with an accented foreign word stays English
+  assert.deepEqual(lang('Coffee at the café', 'the'), ['en']);
+});
+
+test('capitals: whole lines, names and curly apostrophes', () => {
+  assert.match(run('I LOVE YOU', { level: 'max' }).text, /^EYE /);
+  assert.match(run('EM Ở ĐÂU', { level: 'max', lang: 'vi' }).text, /^EMM ỞƠ /);
+  assert.equal(run('McDonald iPhone', { method: 'both', level: 'max' }).text, 'McDonald iPhone');
+  assert.equal(run('summer’s', { level: 'strong' }).text, 'summur’s');
+});
+
+test('stacked pieces are not words with another sound', () => {
+  for (const word of ['happy', 'merry', 'lady', 'city', 'pretty', 'sorry', 'able']) {
+    for (const seed of [0, 1, 2, 3]) {
+      const text = run(word, { method: 'both', level: 'max', seed }).text;
+      assert.ok(!/\b[^aeiouy\s]+ie\b/.test(text) && text !== 'ab el', `${word} -> ${text}`);
+    }
+  }
+});
+
+test('another try does not swap a spelling for a last resort', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    assert.equal(run('con', { level: 'strong', lang: 'vi', seed }).text, 'kon');
+    assert.ok(!/(dd|tt|rr)\b/.test(run('sound heart fear', { level: 'strong', seed }).text.replace(/soundd/, '')));
+  }
+});
+
+test('choices a person made stay, and one line changed leaves the others alone', () => {
+  const lines = Respell.analyse(SONGS.amazing, { method: 'respell', homophones: true, custom: new Map(), lang: 'auto' });
+  const all = lines.flatMap(l => l.parts.filter(p => p.w));
+  all[0].fixed = -1;
+  all[1].fixed = 0;
+  Respell.plan(lines, 'strong', 3);
+  assert.equal(all[0].pick, -1);
+  assert.equal(all[1].pick, 0);
+  const verse2 = text => run(text, { level: 'medium', seed: 2 }).text.split('\n').slice(-3).join('\n');
+  assert.equal(verse2(SONGS.amazing), verse2(SONGS.amazing.replace('the sound', 'the sound!')));
+});
+
+test('long songs stay quick', () => {
+  const verse = 'Công cha như núi Thái Sơn\nNghĩa mẹ như nước trong nguồn chảy ra\n';
+  const song = verse.repeat(1500);
+  const t = process.hrtime.bigint();
+  const r = run(song, { method: 'space', level: 'light' });
+  Respell.stats(r.lines);
+  const ms = Number(process.hrtime.bigint() - t) / 1e6;
+  assert.ok(ms < 2000, `${ms} ms`);
 });

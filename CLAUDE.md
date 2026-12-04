@@ -12,9 +12,21 @@
   bằng `tools/more-words.py`: cách viết được espeak-ng kiểm đọc giống hệt; không sửa tay, cách viết sai thì đưa từ vào
   `NO_MORE` của engine.js hay sửa tool), `extra-words.js` (chữ thừa tiếng Anh, chủ yêu cầu 03/12/2026: nhân đôi phụ âm
   cuối, `extraLetter` của engine.js và `extra_letter` của `tools/extra-words.py` cùng một luật, sửa cả hai rồi chạy lại
-  tool; từ một âm tiết trừ danh sách `no`, từ dài hơn chỉ khi trong `yes`: espeak-ng đọc giống và âm tiết cuối là âm
-  nhấn; từ người nghe ra là sai thì thêm vào `REVIEWED` của tool), `tieng-viet.js` (âm tiết tiếng Việt: phân tích, cách
-  viết khác), `index.html` (giao diện, nạp các file trên theo thứ tự đó).
+  tool; chỉ từ và cách viết trong `yes` (20.000 từ, espeak-ng đọc giống, từ dài hơn một âm tiết thì âm tiết cuối là âm
+  nhấn), từ chưa thử thì không (tomb → tombb); `extra-2` (cách viết khác + chữ thừa) chỉ ở Rất mạnh; `DOUBLE` của quy
+  tắc cũng qua `extraLetter`; từ người nghe ra là sai thì thêm vào `REVIEWED` của tool), `split-words.js` (cách
+  "space": `tools/split-words.py` so cách tách theo chính tả, `rawSyllables`, với espeak-ng: nhiều mảnh hơn số âm tiết
+  nghe được thì `no`, mảnh đầu mở mà espeak-ng đọc nguyên âm ngắn có nhấn thì `closed`, cắt sau phụ âm: wom en, fath
+  er, hoặc `no` khi cắt thế đổi cách đọc: ve ry, pre cious; sửa cách tách thì chạy lại tool), `tieng-viet.js` (âm tiết
+  tiếng Việt: phân tích, cách viết khác), `index.html` (giao diện, nạp các file trên theo thứ tự đó).
+- Rà soát 04/12/2026 (chủ: "tối ưu hoá lại 1 lần nữa, rà soát và sửa các lỗi"): thẻ `[...]` trong dòng giữ nguyên
+  (`TAG`), từ phải bắt đầu bằng chữ cái (`WORD`: dấu sau emoji không là từ); bài tiếng Anh có dòng chứa âm tiết tiếng
+  Việt có dấu thì dòng đó đọc từng từ; cụm giữa hai dấu câu chỉ gồm từ không chắc mà có từ của `EN_HINTS` (my, day, go,
+  no, I…) là tiếng Anh; dòng toàn chữ hoa thì cách viết mới cũng hoa (`caps`), tên viết kiểu McDonald, iPhone không
+  đổi; mỗi từ có `id` (chữ của dòng, lần thứ mấy dòng đó, chỗ trong dòng) và `plan` lấy số ngẫu nhiên theo id
+  (`luck`): sửa một dòng không làm đổi các dòng khác; `p.fixed` là lựa chọn của người (trang giữ trong localStorage
+  `picks`, qua đổi mức, Tạo bản khác, mở lại trang); Tạo bản khác không đổi cách viết sang cách cuối cùng
+  (`LAST_RESORT`); `plan`, `stats` không còn bậc hai (3.000 dòng: vài chục ms).
 - Tiếng Việt (chủ yêu cầu 03/12/2026): chỉ đổi chữ đọc giống hệt ở **mọi giọng** (d/gi, i/y sau h k l m qu s t, c→k,
   g→gh, ng→ngh, y→i đầu từ, ph→f, chỗ đặt dấu oa/oe/uy). Chữ chỉ một giọng đọc giống (s/x, tr/ch, r/d/gi của giọng
   Bắc; v/d/gi, hỏi/ngã của giọng Nam) chỉ đổi theo giọng Suno hát (ô "Suno hát giọng"; trang đặt sẵn giọng Bắc: chủ

@@ -2,10 +2,10 @@
 
 The page adds an extra letter to English words the way the owner asked for Vietnamese (trồngg): the last consonant
 twice, night -> nightt, luv -> luvv. This tool tries that on the most common words and on every spelling the page offers
-for them and asks espeak-ng to read both. A one-syllable word takes one unless it is listed in "no" (read differently);
-a longer word only when it is listed in "yes": read the same, and its last syllable is the stressed one (a doubled
-letter after an unstressed syllable, after -> afterr, invites a reader to stress it). The same rule is in engine.js
-(extraLetter); change both together.
+for them and asks espeak-ng to read both. A word or spelling takes one only when it is listed: read the same, and for
+a longer word its last syllable is the stressed one (a doubled letter after an unstressed syllable, after -> afterr,
+invites a reader to stress it). A word it never tried takes none: it may hide a silent letter (tomb -> tombb). The
+same rule is in engine.js (extraLetter); change both together.
 
 Needs espeak-ng, wordfreq (pip install -r tools/requirements.txt) and Node. Run: python tools/extra-words.py; with
 --check it only says whether the file is still what it would make (CI). Run it again after changing spellings in
@@ -26,6 +26,8 @@ more = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(more)
 
 DOUBLED = set('bdfgklmnprtvz')
+# More words than more-words.py tries: an extra letter needs no spelling of its own, only a word espeak-ng can read.
+TOP = 20000
 # Read differently all the same, found by ear or by an earlier test.
 REVIEWED = {'whom'}
 
@@ -87,25 +89,24 @@ def lines_of(words):
 
 
 def main():
-    words = [w for w in more.top_n_list('en', more.TOP) if re.fullmatch(r'[a-z]{2,}', w) and w not in more.TWO_WAYS]
+    words = [w for w in more.top_n_list('en', TOP) if re.fullmatch(r'[a-z]{2,}', w) and w not in more.TWO_WAYS]
     spellings = page_spellings(words)
     bases = sorted({b for w in words for b in [w] + spellings.get(w, []) if extra_letter(b)})
     ipa = more.espeak(bases + [extra_letter(b) for b in bases])
-    no, yes, tried = [], [], Counter()
+    yes, tried = [], Counter()
     for b in bases:
-        same = bool(ipa[b]) and more.sounds(ipa[extra_letter(b)]) == more.sounds(ipa[b])
-        tried[(syllables(b) == 1, same)] += 1
-        if syllables(b) == 1 and (not same or b in REVIEWED):
-            no.append(b)
-        elif syllables(b) > 1 and same and last_stressed(ipa[b]):
+        one = syllables(b) == 1
+        take = (bool(ipa[b]) and more.sounds(ipa[extra_letter(b)]) == more.sounds(ipa[b]) and b not in REVIEWED
+                and (one or last_stressed(ipa[b])))
+        tried[(one, take)] += 1
+        if take:
             yes.append(b)
-    print(f'one syllable: {tried[(True, False)]} of {tried[(True, False)] + tried[(True, True)]} read differently; '
-          f'longer: {len(yes)} of {tried[(False, False)] + tried[(False, True)]} take one')
+    print(f'one syllable: {tried[(True, True)]} of {tried[(True, False)] + tried[(True, True)]} take one; '
+          f'longer: {tried[(False, True)]} of {tried[(False, False)] + tried[(False, True)]}')
     text = ('// Which English words and spellings can take an extra last letter (night -> nightt), as espeak-ng reads\n'
             '// them; made by tools/extra-words.py. Do not edit by hand.\n'
             'const EXTRA_WORDS = {\n'
-            '  // one syllable, read differently with it\n  no: `\n' + lines_of(no) + '`,\n'
-            '  // longer, read the same with it\n  yes: `\n' + lines_of(yes) + '`,\n};\n'
+            '  // read the same with it\n  yes: `\n' + lines_of(yes) + '`,\n};\n'
             "if (typeof module !== 'undefined') module.exports = EXTRA_WORDS;\n")
     more.write_or_check(OUT, text)
     print(os.path.relpath(OUT, ROOT), len(text.encode()), 'bytes')

@@ -142,9 +142,111 @@ test('the page works from disk', async t => {
     await page.selectOption('#lang', 'auto');
   });
 
+  // Found by the review of 2026-12-04.
+  const shownText = () => page.evaluate(() => [...document.querySelectorAll('#out .line')].map(l => {
+    const c = l.cloneNode(true);
+    c.querySelectorAll('rt').forEach(rt => rt.remove());
+    return c.textContent.trim() ? c.textContent : '';
+  }).join('\n'));
+
+  await t.test('a choice stays through another level, another try and a reload', async () => {
+    await page.selectOption('#sample', 'amazing');
+    await page.click('#lv-medium + label');
+    const word = page.locator('#out .w.changed').first();
+    const index = await word.getAttribute('data-i');
+    const at = () => page.locator(`#out .w[data-i="${index}"]`);
+    await word.click();
+    await page.locator('#popOpts .pick', { hasText: 'giữ từ gốc' }).click();
+    const plain = page.locator('#out .w:not(.changed)').nth(2);
+    const other = await plain.getAttribute('data-i');
+    await plain.click();
+    await page.fill('#popInput', 'Zzz');
+    await page.press('#popInput', 'Enter');
+    const check = async () => {
+      assert.equal(await at().getAttribute('class'), 'w');
+      assert.equal(await page.locator(`#out .w[data-i="${other}"] ruby`).evaluate(r => r.firstChild.textContent), 'Zzz');
+    };
+    await page.click('#lv-strong + label');
+    await check();
+    await page.click('#reroll');
+    await check();
+    await page.reload();
+    await page.waitForSelector('#out .w');
+    await check();
+    // typing the word itself keeps it
+    const changed = page.locator('#out .w.changed').first();
+    const id = await changed.getAttribute('data-i');
+    const original = await changed.locator('rt').textContent();
+    await changed.click();
+    await page.fill('#popInput', original.toLowerCase());
+    await page.press('#popInput', 'Enter');
+    assert.equal(await page.locator(`#out .w[data-i="${id}"]`).getAttribute('class'), 'w');
+  });
+
+  await t.test('a click elsewhere keeps its focus', async () => {
+    await page.locator('#out .w').first().click();
+    await page.waitForSelector('#pop:not([hidden])');
+    await page.click('#src');
+    assert.equal(await page.isHidden('#pop'), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'src');
+  });
+
+  await t.test('without the clipboard, the copy is the new lyrics alone', async () => {
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed')); });
+    await page.click('#copy');
+    await page.waitForFunction(() => /Đã chép|Ctrl\+C/.test(document.querySelector('#status').textContent));
+    const expected = await shownText();
+    if ((await page.textContent('#status')) === 'Đã chép') {
+      const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+      assert.equal(copied, expected);
+      assert.equal(await page.isHidden('#copyBox'), true);
+    } else {
+      assert.equal(await page.inputValue('#copyBox'), expected);
+    }
+    await page.reload();
+    await page.waitForSelector('#out .w');
+  });
+
+  await t.test('a sample does not lose the lyrics it replaced', async () => {
+    await page.fill('#src', 'These words are mine');
+    await page.waitForFunction(() => document.querySelectorAll('#out .w').length === 4);
+    assert.equal(await page.isHidden('#undoSample'), true);
+    await page.selectOption('#sample', 'silent');
+    await page.click('#undoSample');
+    assert.equal(await page.inputValue('#src'), 'These words are mine');
+    assert.equal(await page.isHidden('#undoSample'), true);
+  });
+
+  await t.test('the word picker stays on screen', async () => {
+    await page.selectOption('#sample', 'susanna');
+    await page.setViewportSize({ width: 1280, height: 560 });
+    const last = page.locator('#out .w').last();
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    const inView = () => page.evaluate(() => {
+      const r = document.querySelector('#pop').getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+    });
+    assert.ok(await inView());
+    // a phone's address bar changes only the height: the picker stays open
+    await page.setViewportSize({ width: 1280, height: 600 });
+    assert.equal(await page.isHidden('#pop'), false);
+    await page.setViewportSize({ width: 900, height: 600 });
+    assert.equal(await page.isHidden('#pop'), false);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('w')), true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
   await t.test('fits a phone screen', async () => {
-    await page.setViewportSize({ width: 380, height: 800 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 380));
+    await page.fill('#src', 'Supercalifragilisticexpialidociousandsomemoreletters, oh my\nAmazing grace');
+    await page.waitForFunction(() => document.querySelectorAll('#out .w').length === 5);
+    for (const width of [380, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert.ok(await page.evaluate(w => document.documentElement.scrollWidth <= w, width), `${width}px`);
+    }
+    await page.locator('#out .w').first().click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320));
   });
 
   assert.deepEqual(errors, []);
