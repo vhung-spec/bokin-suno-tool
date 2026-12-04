@@ -49,8 +49,9 @@ jobs:
 
   # The generated word lists must still be what the tools make (espeak-ng reads every spelling): after a change to
   # engine.js spellings, extra-words.js has to be made again.
+  # Ubuntu 24.04 has espeak-ng 1.51, the reader the lists were made with; another version reads some words differently.
   word-lists:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

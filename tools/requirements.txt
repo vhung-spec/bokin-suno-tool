@@ -1,2 +1,3 @@
-# For tools/more-words.py and tools/extra-words.py (they also need espeak-ng, and Node for extra-words.py).
+# For tools/more-words.py and tools/extra-words.py. They also need espeak-ng 1.51 (Ubuntu 24.04: another version
+# reads some words differently, so the lists would change) and, for extra-words.py, Node.
 wordfreq==3.1.1
