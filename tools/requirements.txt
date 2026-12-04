@@ -1,0 +1,2 @@
+# For tools/more-words.py and tools/extra-words.py (they also need espeak-ng, and Node for extra-words.py).
+wordfreq==3.1.1

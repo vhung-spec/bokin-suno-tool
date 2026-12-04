@@ -7,7 +7,9 @@ a longer word only when it is listed in "yes": read the same, and its last sylla
 letter after an unstressed syllable, after -> afterr, invites a reader to stress it). The same rule is in engine.js
 (extraLetter); change both together.
 
-Needs espeak-ng, wordfreq and Node. Run: python tools/extra-words.py
+Needs espeak-ng, wordfreq (pip install -r tools/requirements.txt) and Node. Run: python tools/extra-words.py; with
+--check it only says whether the file is still what it would make (CI). Run it again after changing spellings in
+engine.js or more-words.js: the spellings it tries are the page's own.
 """
 import importlib.util
 import json
@@ -99,14 +101,14 @@ def main():
             yes.append(b)
     print(f'one syllable: {tried[(True, False)]} of {tried[(True, False)] + tried[(True, True)]} read differently; '
           f'longer: {len(yes)} of {tried[(False, False)] + tried[(False, True)]} take one')
-    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// Which English words and spellings can take an extra last letter (night -> nightt), as espeak-ng reads\n'
-                '// them; made by tools/extra-words.py. Do not edit by hand.\n')
-        f.write('const EXTRA_WORDS = {\n')
-        f.write('  // one syllable, read differently with it\n  no: `\n' + lines_of(no) + '`,\n')
-        f.write('  // longer, read the same with it\n  yes: `\n' + lines_of(yes) + '`,\n};\n')
-        f.write("if (typeof module !== 'undefined') module.exports = EXTRA_WORDS;\n")
-    print(os.path.relpath(OUT, ROOT), os.path.getsize(OUT), 'bytes')
+    text = ('// Which English words and spellings can take an extra last letter (night -> nightt), as espeak-ng reads\n'
+            '// them; made by tools/extra-words.py. Do not edit by hand.\n'
+            'const EXTRA_WORDS = {\n'
+            '  // one syllable, read differently with it\n  no: `\n' + lines_of(no) + '`,\n'
+            '  // longer, read the same with it\n  yes: `\n' + lines_of(yes) + '`,\n};\n'
+            "if (typeof module !== 'undefined') module.exports = EXTRA_WORDS;\n")
+    more.write_or_check(OUT, text)
+    print(os.path.relpath(OUT, ROOT), len(text.encode()), 'bytes')
 
 
 if __name__ == '__main__':

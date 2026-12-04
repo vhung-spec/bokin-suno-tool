@@ -4,7 +4,8 @@ Each spelling changes a word in a common way (c -> k, ee -> ea, er -> ur, a doub
 and is kept only when espeak-ng reads it with the same sounds as the word. espeak-ng only stands in for Suno, so the
 list also leaves out words with two pronunciations (live, read, wind...) and spellings that look odd.
 
-Needs espeak-ng (apt install espeak-ng) and wordfreq (pip install wordfreq). Run: python tools/more-words.py
+Needs espeak-ng (apt install espeak-ng) and wordfreq (pip install -r tools/requirements.txt).
+Run: python tools/more-words.py; with --check it only says whether the file is still what it would make (CI).
 """
 import json
 import os
@@ -174,13 +175,24 @@ def main():
             line = ''
         line += r + ';'
     lines.append(line)
-    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// Extra sound-alike spellings for common English words, made by tools/more-words.py: each changes the\n'
-                '// spelling in a common way and was read by espeak-ng with the same sounds as the word. Do not edit by\n'
-                '// hand; put fixes in engine.js (RESPELL, NO_MORE) or in the tool.\n')
-        f.write('const MORE_WORDS = `\n' + '\n'.join(lines) + '`;\n')
-        f.write("if (typeof module !== 'undefined') module.exports = MORE_WORDS;\n")
+    text = ('// Extra sound-alike spellings for common English words, made by tools/more-words.py: each changes the\n'
+            '// spelling in a common way and was read by espeak-ng with the same sounds as the word. Do not edit by\n'
+            '// hand; put fixes in engine.js (RESPELL, NO_MORE) or in the tool.\n'
+            'const MORE_WORDS = `\n' + '\n'.join(lines) + '`;\n'
+            "if (typeof module !== 'undefined') module.exports = MORE_WORDS;\n")
+    write_or_check(OUT, text)
     print(len(rows), 'words ->', os.path.relpath(OUT, ROOT))
+
+
+def write_or_check(path, text):
+    """Writes the file, or with --check only compares it and fails when it differs."""
+    if '--check' in sys.argv:
+        with open(path, encoding='utf-8') as f:
+            if f.read() != text:
+                sys.exit(f'{os.path.relpath(path, ROOT)} is not what the tool makes now: run the tool and commit the file')
+        return
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
 
 
 if __name__ == '__main__':
